@@ -31,7 +31,7 @@ export function QRMotionBridgeModal({
           <div className="flex items-center gap-2">
             <Smartphone className="h-4 w-4 text-[#111827]" />
             <h3 className="text-[16px] font-semibold text-[#111827]">
-              Smartphone DeviceMotion Bridge
+              Link phone motion sensors
             </h3>
           </div>
           <button
@@ -56,15 +56,15 @@ export function QRMotionBridgeModal({
             />
             <span className="text-[#111827]">
               {phoneConnected
-                ? "Phone Sensor Connected"
-                : "Waiting for Smartphone Scan..."}
+                ? "Phone connected"
+                : "Scan QR code with your phone"}
             </span>
           </div>
 
           <p className="mt-3 text-[13px] leading-relaxed text-[#6B7280]">
-            Scan with your phone browser (same network or deployed URL). Shake
-            the phone sharply to simulate a struggle, or twist your wrist 3× to
-            trigger the Silent SOS.
+            Open this link on a phone on the same Wi-Fi network. Shake the
+            phone hard to test a struggle, or twist it three times to send a
+            silent SOS.
           </p>
 
           {bridgeUrl && (

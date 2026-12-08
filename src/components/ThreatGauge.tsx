@@ -91,12 +91,12 @@ export function ThreatGauge({
   }, [isCritical, sirenMuted]);
 
   const statusText = isCritical
-    ? "CRITICAL ESCALATION"
+    ? "Danger alert"
     : isPreAlert
-      ? "SILENT PRE-ALERT"
+      ? "Watch closely"
       : falseAlarmSuppressed
-        ? "ACTIVE PLAY (IGNORED)"
-        : "SAFE BASELINE";
+        ? "Running (ignored)"
+        : "Safe";
 
   return (
     <div
@@ -108,11 +108,11 @@ export function ThreatGauge({
     >
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-[11px] font-semibold tracking-[0.08em] text-[#6B7280] uppercase">
-            Edge-AI Threat Index
+          <p className="text-[11px] font-semibold tracking-[0.04em] text-[#6B7280] uppercase">
+            Threat Score
           </p>
           <p
-            className="mt-1 text-[13px] font-semibold"
+            className="mt-1 text-[14px] font-semibold"
             style={{ color: ringColor }}
           >
             {statusText}
@@ -122,19 +122,19 @@ export function ThreatGauge({
         <button
           type="button"
           onClick={onToggleMute}
-          className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 py-1.5 text-[12px] font-medium text-[#111827] transition-transform duration-100 active:scale-[0.97]"
+          className="tactile-btn inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 py-1.5 text-[12px] font-medium text-[#111827]"
         >
           {sirenMuted ? (
             <>
               <VolumeX className="h-3.5 w-3.5 text-[#6B7280]" />
-              <span>Siren Muted</span>
+              <span>Alarm muted</span>
             </>
           ) : (
             <>
               <Volume2
                 className={`h-3.5 w-3.5 ${isCritical ? "text-[#EF4444]" : "text-[#10B981]"}`}
               />
-              <span>{isCritical ? "Siren Active" : "Siren Ready"}</span>
+              <span>{isCritical ? "Alarm sounding" : "Alarm ready"}</span>
             </>
           )}
         </button>
@@ -176,20 +176,20 @@ export function ThreatGauge({
 
         <div className="space-y-1.5 text-[12px] text-[#4B5563]">
           <p>
-            <span className="font-semibold text-[#111827]">0–30:</span> Calm
-            baseline
+            <span className="font-semibold text-[#111827]">0-30:</span> Calm
+            activity
           </p>
           <p>
-            <span className="font-semibold text-[#111827]">31–55:</span>{" "}
-            Rhythmic play (false-alarm suppressed)
+            <span className="font-semibold text-[#111827]">31-55:</span>{" "}
+            Running or play (ignored)
           </p>
           <p>
-            <span className="font-semibold text-[#111827]">56–79:</span>{" "}
-            Silent pre-alert (audio buffer armed)
+            <span className="font-semibold text-[#111827]">56-79:</span>{" "}
+            Stress spike (mic ready)
           </p>
           <p>
-            <span className="font-semibold text-[#EF4444]">80–100:</span>{" "}
-            Critical escalation + 10s MEMS clip
+            <span className="font-semibold text-[#EF4444]">80-100:</span>{" "}
+            Danger alert and 10s audio clip
           </p>
         </div>
       </div>

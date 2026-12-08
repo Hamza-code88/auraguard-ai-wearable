@@ -17,27 +17,27 @@ interface TriageRequestBody {
 
 function buildDeterministicSummary(body: TriageRequestBody): string {
   const strapNote = !body.tamperIntact
-    ? "Strap tamper loop broken—supercapacitor emergency burst triggered."
+    ? "The strap wire was cut, so backup power fired an emergency burst."
     : body.strapLocked
-      ? "Anti-tamper clasp remains electronically locked."
-      : "Warning: anti-tamper clasp is currently unlocked.";
+      ? "The wrist clasp is still locked."
+      : "Warning: the wrist clasp is unlocked.";
 
   const zonePhrase = body.insideSafeZone
     ? `inside ${body.zoneLabel}`
-    : `outside Safe Zone (${body.zoneLabel})`;
+    : `outside the Safe Zone (${body.zoneLabel})`;
 
   switch (body.eventType) {
     case "STRAP_TAMPER":
-      return `Critical strap cut or forced removal detected ${zonePhrase} with Threat Score ${body.threatScore}/100. ${strapNote}`;
+      return `Someone cut or forced open the strap ${zonePhrase}, raising the threat score to ${body.threatScore}/100. ${strapNote}`;
     case "OPTICAL_REMOVAL":
-      return `Watch optical skin-contact lost ${zonePhrase} with Threat Score ${body.threatScore}/100. ${strapNote}`;
+      return `The watch lost skin contact ${zonePhrase}, raising the threat score to ${body.threatScore}/100. ${strapNote}`;
     case "SILENT_WRIST_SOS":
-      return `Silent 3x wrist-twist SOS activated ${zonePhrase} (HR ${body.bpm} BPM, Threat ${body.threatScore}/100). ${strapNote}`;
+      return `The child twisted their wrist three times for a silent SOS ${zonePhrase} (heart rate ${body.bpm} BPM, score ${body.threatScore}/100). ${strapNote}`;
     case "PRE_ALERT":
-      return `Elevated autonomic stress anomaly (${body.bpm} BPM, HRV ${body.hrvMs} ms, GSR ${body.gsrUs} µS) detected ${zonePhrase}. ${strapNote}`;
+      return `Heart rate jumped to ${body.bpm} BPM with rising sweat (${body.gsrUs} µS) ${zonePhrase}. ${strapNote}`;
     case "PANIC_BAD_TOUCH":
     default:
-      return `Sudden autonomic panic signature detected ${zonePhrase} (${body.bpm} BPM, HRV ${body.hrvMs} ms, GSR ${body.gsrUs} µS). ${strapNote}`;
+      return `Heart rate jumped to ${body.bpm} BPM with sudden fear sweat (${body.gsrUs} µS) and wrist struggle ${zonePhrase}. ${strapNote}`;
   }
 }
 

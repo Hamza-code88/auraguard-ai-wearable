@@ -31,6 +31,13 @@ export interface BiometricSample {
   skinContactOptical: boolean;
 }
 
+export interface ModelInferenceInfo {
+  modelName: string;
+  confidencePct: number;
+  validationAccuracyPct: number;
+  probabilities: Record<ThreatLevel, number>;
+}
+
 export interface ThreatAssessment {
   threatScore: number; // 0..100
   threatLevel: ThreatLevel;
@@ -41,7 +48,8 @@ export interface ThreatAssessment {
   eventType: IncidentEventType | null;
   reasonCodes: string[];
   explanation: string;
-  featureVector: number[]; // 8-element normalized ONNX-compatible input vector
+  featureVector: number[]; // 8-element normalized neural input vector
+  modelInference: ModelInferenceInfo;
 }
 
 export interface DeviceState {

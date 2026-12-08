@@ -1,0 +1,87 @@
+{
+  "spec": "open-agentic-web/v1",
+  "network_id": "auraguard-child-safety-network",
+  "name": "AuraGuard Child Safety Agent Network",
+  "description": "An open browser-executable four-agent network that reads wearable sensor streams, scores autonomic threat locally with false-alarm filtering, notifies parents, and packages rescue context on critical alerts.",
+  "license": "MIT",
+  "runtime": {
+    "type": "browser-esm",
+    "entry": "/api/agents",
+    "byok_compatible": true,
+    "supported_gateways": ["mozilla-otari", "openai-compatible", "built-in-edge"]
+  },
+  "agents": [
+    {
+      "id": "WatchSensorAgent",
+      "name": "Watch Sensor Agent",
+      "role": "sensor-publisher",
+      "description": "Publishes simulated pulse, beat spacing, skin sweat, 6-axis motion, strap wire continuity, and GPS coordinates from the watch twin.",
+      "endpoint": "/api/agents/WatchSensorAgent",
+      "method": "POST",
+      "input_schema": {
+        "scenarioId": "normal_walk | park_running | bad_touch_panic | silent_wrist_sos | strap_cut_tamper",
+        "insideSafeZone": "boolean (optional)"
+      },
+      "output_schema": {
+        "sample": "BiometricSample",
+        "coords": "{ lat, lng, zoneLabel }"
+      }
+    },
+    {
+      "id": "ThreatTriageAgent",
+      "name": "Threat Triage Agent",
+      "role": "edge-classifier",
+      "description": "Runs the trained 2-layer neural classifier and anti-tamper fusion rules locally to output a 0-100 threat score and suppress false alarms during steady running.",
+      "endpoint": "/api/agents/ThreatTriageAgent",
+      "method": "POST",
+      "input_schema": {
+        "sample": "BiometricSample"
+      },
+      "output_schema": {
+        "threatScore": "number (0-100)",
+        "threatLevel": "SAFE | ACTIVE_PLAY | PRE_ALERT | CRITICAL",
+        "falseAlarmSuppressed": "boolean",
+        "modelInference": "ModelInferenceInfo"
+      }
+    },
+    {
+      "id": "ParentAlertAgent",
+      "name": "Parent Alert Agent",
+      "role": "guardian-notifier",
+      "description": "Generates a plain two-sentence parent alert summary when threat crosses threshold and controls remote wrist clasp lock state.",
+      "endpoint": "/api/agents/ParentAlertAgent",
+      "method": "POST",
+      "input_schema": {
+        "assessment": "ThreatAssessment",
+        "sample": "BiometricSample",
+        "zoneLabel": "string",
+        "strapLocked": "boolean",
+        "toggleStrapLock": "boolean (optional)"
+      },
+      "output_schema": {
+        "alertDispatched": "boolean",
+        "summary": "string",
+        "strapLocked": "boolean",
+        "provider": "string"
+      }
+    },
+    {
+      "id": "RescueDispatchAgent",
+      "name": "Rescue Dispatch Agent",
+      "role": "emergency-coordinator",
+      "description": "On Critical alerts (score >= 80 or tamper/SOS), automatically packages live GPS coordinates, Safe-Zone status, and the incident summary for a trusted emergency contact.",
+      "endpoint": "/api/agents/RescueDispatchAgent",
+      "method": "POST",
+      "input_schema": {
+        "assessment": "ThreatAssessment",
+        "coords": "{ lat, lng, zoneLabel }",
+        "summary": "string",
+        "trustedContactLabel": "string (optional)"
+      },
+      "output_schema": {
+        "dispatched": "boolean",
+        "dispatchPayload": "object | null"
+      }
+    }
+  ]
+}

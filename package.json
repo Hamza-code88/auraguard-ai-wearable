@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/lib/__tests__/threatEngine.test.ts"
+    "test": "node --test src/lib/__tests__/*.test.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
@@ -29,6 +29,7 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@types/three": "^0.187.0",
+    "supabase": "^3.5.0",
     "tailwindcss": "^4.1.0",
     "typescript": "^5.8.0"
   }

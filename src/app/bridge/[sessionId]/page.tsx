@@ -3,7 +3,7 @@
 import { use, useEffect, useRef, useState } from "react";
 import { Smartphone, Activity, ShieldAlert } from "lucide-react";
 import { APP_NAME } from "@/lib/config";
-import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
+import { getSupabaseClient } from "@/lib/supabase";
 import type { MotionBridgePacket } from "@/lib/types";
 
 export default function PhoneMotionBridgePage({
@@ -15,39 +15,36 @@ export default function PhoneMotionBridgePage({
   const [active, setActive] = useState(false);
   const [accelG, setAccelG] = useState(1.0);
   const [statusText, setStatusText] = useState(
-    "Tap Enable Motion Sensors to link your phone to the 3D Watch Twin."
+    "Tap the button below to connect your phone motion sensors to the 3D watch."
   );
+  const twistPeakTimesRef = useRef<number[]>([]);
   const channelRef = useRef<ReturnType<
     NonNullable<ReturnType<typeof getSupabaseClient>>["channel"]
   > | null>(null);
-  const twistPeakTimesRef = useRef<number[]>([]);
 
   useEffect(() => {
     const client = getSupabaseClient();
-    if (!client || !isSupabaseConfigured()) {
-      setStatusText("Supabase environment is not configured.");
-      return;
-    }
-
+    if (!client) return;
     const ch = client.channel(`motion-bridge:${sessionId}`);
-    ch.subscribe((status) => {
-      if (status === "SUBSCRIBED") {
-        setStatusText("Bridge channel ready. Enable motion sensors below.");
-      }
-    });
+    ch.subscribe();
     channelRef.current = ch;
-
     return () => {
       void client.removeChannel(ch);
     };
   }, [sessionId]);
 
   const sendPacket = (packet: MotionBridgePacket) => {
-    if (!channelRef.current) return;
-    void channelRef.current.send({
-      type: "broadcast",
-      event: "motion",
-      payload: packet,
+    if (channelRef.current) {
+      void channelRef.current.send({
+        type: "broadcast",
+        event: "motion",
+        payload: packet,
+      });
+    }
+    void fetch(`/api/motion/${sessionId}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(packet),
     });
   };
 
@@ -65,12 +62,12 @@ export default function PhoneMotionBridgePage({
       }
 
       setActive(true);
-      setStatusText("Live streaming IMU motion to simulator...");
+      setStatusText("Sending phone motion to the simulator...");
 
       let lastSent = 0;
       const onMotion = (e: DeviceMotionEvent) => {
         const now = Date.now();
-        if (now - lastSent < 120) return;
+        if (now - lastSent < 180) return;
         lastSent = now;
 
         const ax = e.accelerationIncludingGravity?.x ?? 0;
@@ -120,7 +117,7 @@ export default function PhoneMotionBridgePage({
     });
     setStatusText(
       type === "twist"
-        ? "Sent Silent 3× Wrist-Twist SOS impulse!"
+        ? "Sent Silent 3x Wrist-Twist SOS impulse!"
         : "Sent Struggle / Shake impulse!"
     );
   };
@@ -134,7 +131,7 @@ export default function PhoneMotionBridgePage({
         </div>
 
         <h1 className="mt-3 text-2xl font-semibold tracking-tight">
-          Phone IMU Sensor Link
+          Link phone motion
         </h1>
         <p className="mt-2 text-[13px] leading-relaxed text-[#6B7280]">
           {statusText}
@@ -173,7 +170,7 @@ export default function PhoneMotionBridgePage({
             className="inline-flex items-center justify-center gap-1 rounded-xl border border-[#EF4444]/30 bg-[#EF4444]/5 px-3 py-2.5 text-[12px] font-medium text-[#EF4444] active:scale-[0.97]"
           >
             <ShieldAlert className="h-3.5 w-3.5" />
-            <span>Test 3× SOS</span>
+            <span>Test 3x SOS</span>
           </button>
         </div>
       </div>

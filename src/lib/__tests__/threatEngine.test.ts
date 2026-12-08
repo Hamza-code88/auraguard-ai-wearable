@@ -49,12 +49,16 @@ describe("AuraGuard Edge-AI Threat Engine", () => {
     assert.equal(result.supercapActive, true);
   });
 
-  it("produces an 8-element normalized ONNX feature vector in [0, 1]", () => {
+  it("produces an 8-element normalized neural feature vector and trained model confidence", () => {
     const sample = generateScenarioSample("bad_touch_panic", 2);
     const vec = extractFeatureVector(sample);
     assert.equal(vec.length, 8);
     for (const v of vec) {
       assert.ok(v >= 0 && v <= 1);
     }
+    const result = evaluateThreat(sample);
+    assert.equal(result.modelInference.modelName, "auraguard-tiny-mlp-v1");
+    assert.ok(result.modelInference.probabilities.CRITICAL > 0.8);
+    assert.ok(result.modelInference.confidencePct >= 80);
   });
 });

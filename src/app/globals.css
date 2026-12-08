@@ -2,20 +2,35 @@
 
 :root {
   color-scheme: light;
+  --bg-canvas: #FAFAFA;
+  --bg-surface: #FFFFFF;
+  --border-hairline: #E5E7EB;
+  --border-hover: #CBD5E1;
+  --ink-primary: #0F172A;
+  --ink-secondary: #475569;
+  --ink-muted: #64748B;
+  --brand-sky: #0EA5E9;
+  --brand-sky-soft: #E0F2FE;
+  --status-safe: #10B981;
+  --status-critical: #EF4444;
+}
+
+@theme inline {
+  --font-sans: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 html {
   scroll-behavior: smooth;
-  background-color: #FAFAFA;
-  color: #111827;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
 }
 
 body {
-  background-color: #FAFAFA;
-  color: #111827;
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif;
-  font-optical-sizing: auto;
-  line-height: 1.5;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -25,9 +40,26 @@ body {
 }
 
 .frosted-nav {
-  background: rgba(250, 250, 250, 0.72);
+  background: rgba(250, 250, 250, 0.78);
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
+}
+
+.tactile-btn {
+  transition:
+    background-color 140ms cubic-bezier(0.23, 1, 0.32, 1),
+    border-color 140ms cubic-bezier(0.23, 1, 0.32, 1),
+    color 140ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 80ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.tactile-btn:active {
+  transform: scale(0.97);
+}
+
+.tactile-btn:focus-visible {
+  outline: 2px solid var(--brand-sky);
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -41,5 +73,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .tactile-btn {
+    transition: none;
   }
 }

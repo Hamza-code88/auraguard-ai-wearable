@@ -118,8 +118,8 @@ export function TelemetryWaveforms({
       {/* Channel 1: PPG / HRV */}
       <div className="rounded-xl border border-[#E5E7EB] bg-white p-3">
         <div className="flex items-center justify-between text-[12px]">
-          <span className="font-medium text-[#6B7280]">
-            PPG Optical Pulse &amp; HRV
+          <span className="font-medium text-[#64748B]">
+            Heart pulse
           </span>
           <span className="tabular-nums font-semibold text-[#111827]">
             {bpm} BPM
@@ -136,8 +136,8 @@ export function TelemetryWaveforms({
       {/* Channel 2: GSR Conductance */}
       <div className="rounded-xl border border-[#E5E7EB] bg-white p-3">
         <div className="flex items-center justify-between text-[12px]">
-          <span className="font-medium text-[#6B7280]">
-            GSR Skin Conductance (Fear Sweat)
+          <span className="font-medium text-[#64748B]">
+            Skin sweat
           </span>
           <span className="tabular-nums font-semibold text-[#111827]">
             {gsrUs.toFixed(2)} µS
@@ -154,8 +154,8 @@ export function TelemetryWaveforms({
       {/* Channel 3: 6-Axis IMU */}
       <div className="rounded-xl border border-[#E5E7EB] bg-white p-3">
         <div className="flex items-center justify-between text-[12px]">
-          <span className="font-medium text-[#6B7280]">
-            6-Axis IMU Motion Magnitude
+          <span className="font-medium text-[#64748B]">
+            Wrist motion force
           </span>
           <span className="tabular-nums font-semibold text-[#111827]">
             {imuAccelG.toFixed(2)} g

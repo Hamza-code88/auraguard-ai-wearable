@@ -2,18 +2,10 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import {
-  Activity,
-  Droplets,
-  MapPin,
-  Move,
-  ShieldAlert,
-  ShieldCheck,
-  Sparkles,
-} from "lucide-react";
+import { Activity, Droplets, MapPin, Move } from "lucide-react";
 import { DETECTION_TIERS } from "@/lib/config";
 
-const SPRING_FLUID = { type: "spring" as const, bounce: 0, duration: 0.36 };
+const SPRING_FLUID = { type: "spring" as const, bounce: 0, duration: 0.34 };
 
 export function DetectionMatrixSection() {
   const [selectedTierId, setSelectedTierId] = useState<string>(
@@ -38,22 +30,21 @@ export function DetectionMatrixSection() {
     >
       <div className="mx-auto max-w-6xl px-6">
         <div className="max-w-2xl">
-          <p className="text-[12px] font-semibold tracking-[0.08em] text-[#6B7280] uppercase">
-            Autonomic Nervous System Fusion
-          </p>
-          <h2 className="mt-3 text-[32px] leading-[1.1] font-semibold tracking-[-0.025em] text-[#111827] sm:text-[40px]">
-            Zero manual SOS. Reads involuntary fear in milliseconds.
+          <h2 className="text-[30px] leading-[1.12] font-semibold tracking-[-0.025em] text-[#0F172A] sm:text-[38px]">
+            The watch ignores running and catches sudden fear
           </h2>
-          <p className="mt-4 text-[16px] leading-relaxed text-[#6B7280]">
-            Even when a child freezes in panic or does not understand
-            inappropriate touch, their sympathetic nervous system reacts
-            immediately. Multi-sensor fusion separates active playground running
-            from acute distress.
+          <p className="mt-4 max-w-prose text-[16px] leading-[1.6] text-[#475569]">
+            A scared child may freeze or stay quiet. The watch checks heart
+            rate, sweat speed, wrist movement, and location together so active
+            play does not cause false alarms.
           </p>
         </div>
 
-        {/* 4-Tier Selector Grid */}
-        <div className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div
+          role="tablist"
+          aria-label="Autonomic threat tiers"
+          className="mt-10 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4"
+        >
           {DETECTION_TIERS.map((tier) => {
             const isSelected = tier.id === active.id;
             const dotColor =
@@ -67,33 +58,35 @@ export function DetectionMatrixSection() {
               <button
                 key={tier.id}
                 type="button"
+                role="tab"
+                aria-selected={isSelected}
                 onClick={() => setSelectedTierId(tier.id)}
-                className={`relative rounded-2xl border p-4 text-left transition-transform duration-100 active:scale-[0.98] ${
+                className={`tactile-btn relative rounded-[16px] border p-4 text-left ${
                   isSelected
-                    ? "border-[#111827] bg-[#FAFAFA]"
-                    : "border-[#E5E7EB] bg-white hover:border-[#D1D5DB]"
+                    ? "border-[#0F172A] bg-[#FAFAFA]"
+                    : "border-[#E5E7EB] bg-white hover:border-[#CBD5E1]"
                 }`}
               >
                 {isSelected && (
                   <motion.span
                     layoutId="detection-tier-ring"
                     transition={SPRING_FLUID}
-                    className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-[#111827]"
+                    className="pointer-events-none absolute inset-0 rounded-[16px] ring-1 ring-[#0F172A]"
                   />
                 )}
                 <div className="flex items-center justify-between">
-                  <span className="tabular-nums text-[12px] font-semibold tracking-tight text-[#6B7280]">
+                  <span className="font-mono tabular-nums text-[12px] font-medium text-[#64748B]">
                     Score {tier.range}
                   </span>
                   <span
-                    className="h-2.5 w-2.5 rounded-full"
+                    className="h-2 w-2 rounded-full"
                     style={{ backgroundColor: dotColor }}
                   />
                 </div>
-                <p className="mt-2 text-[15px] font-semibold text-[#111827]">
+                <p className="mt-2 text-[15px] font-semibold text-[#0F172A]">
                   {tier.title}
                 </p>
-                <p className="mt-1 text-[13px] text-[#6B7280]">
+                <p className="mt-0.5 text-[13px] text-[#64748B]">
                   {tier.scenario}
                 </p>
               </button>
@@ -101,85 +94,87 @@ export function DetectionMatrixSection() {
           })}
         </div>
 
-        {/* Selected Tier Signal Breakdown (Fixed min-height to avoid layout shift) */}
-        <div className="mt-6 rounded-3xl border border-[#E5E7EB] bg-[#FAFAFA] p-6 sm:p-8">
+        <div className="mt-5 rounded-[24px] border border-[#E5E7EB] bg-[#FAFAFA] p-6 sm:p-8">
           <AnimatePresence mode="wait">
             <motion.div
               key={active.id}
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.2 }}
+              transition={{ duration: 0.18 }}
             >
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E5E7EB] pb-5">
+              <div className="flex flex-col justify-between gap-4 border-b border-[#E5E7EB] pb-5 md:flex-row md:items-end">
                 <div>
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-2">
                     <span
-                      className="inline-flex items-center gap-1.5 rounded-full border bg-white px-3 py-1 text-[12px] font-semibold"
-                      style={{
-                        borderColor: `${toneAccent}40`,
-                        color: toneAccent,
-                      }}
+                      className="text-[13px] font-semibold"
+                      style={{ color: toneAccent }}
                     >
-                      {active.tone === "critical" ? (
-                        <ShieldAlert className="h-3.5 w-3.5" />
-                      ) : (
-                        <ShieldCheck className="h-3.5 w-3.5" />
-                      )}
                       {active.status}
                     </span>
-                    <span className="tabular-nums text-[13px] font-medium text-[#6B7280]">
-                      Threat Range {active.range}
+                    <span className="font-mono tabular-nums text-[12px] text-[#64748B]">
+                      (Score {active.range})
                     </span>
                   </div>
-                  <h3 className="mt-2 text-[22px] font-semibold tracking-tight text-[#111827]">
+                  <h3 className="mt-1.5 text-[22px] font-semibold tracking-tight text-[#0F172A]">
                     {active.scenario}
                   </h3>
                 </div>
 
-                <div className="flex items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-4 py-2.5 text-[13px] font-medium text-[#111827]">
-                  <Sparkles className="h-4 w-4 text-[#10B981]" />
-                  <span>{active.action}</span>
-                </div>
+                <p className="rounded-[12px] border border-[#E5E7EB] bg-white px-4 py-2.5 text-[13px] font-medium text-[#0F172A]">
+                  {active.action}
+                </p>
               </div>
 
-              <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4">
-                  <div className="flex items-center gap-2 text-[12px] font-semibold text-[#6B7280]">
-                    <Activity className="h-4 w-4 text-[#111827]" />
-                    <span>PPG HR / HRV</span>
+              <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="rounded-[16px] border border-[#E5E7EB] bg-white p-4">
+                  <div className="flex items-center gap-2 text-[12px] font-medium text-[#64748B]">
+                    <Activity
+                      className="h-4 w-4 text-[#0EA5E9]"
+                      strokeWidth={1.75}
+                    />
+                    <span>Heart rate &amp; beat gap</span>
                   </div>
-                  <p className="mt-2 text-[14px] leading-snug text-[#111827]">
+                  <p className="mt-2 text-[14px] leading-snug text-[#0F172A]">
                     {active.ppg}
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4">
-                  <div className="flex items-center gap-2 text-[12px] font-semibold text-[#6B7280]">
-                    <Droplets className="h-4 w-4 text-[#111827]" />
-                    <span>GSR Micro-Sweat</span>
+                <div className="rounded-[16px] border border-[#E5E7EB] bg-white p-4">
+                  <div className="flex items-center gap-2 text-[12px] font-medium text-[#64748B]">
+                    <Droplets
+                      className="h-4 w-4 text-[#0EA5E9]"
+                      strokeWidth={1.75}
+                    />
+                    <span>Skin sweat</span>
                   </div>
-                  <p className="mt-2 text-[14px] leading-snug text-[#111827]">
+                  <p className="mt-2 text-[14px] leading-snug text-[#0F172A]">
                     {active.gsr}
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4">
-                  <div className="flex items-center gap-2 text-[12px] font-semibold text-[#6B7280]">
-                    <Move className="h-4 w-4 text-[#111827]" />
-                    <span>6-Axis IMU</span>
+                <div className="rounded-[16px] border border-[#E5E7EB] bg-white p-4">
+                  <div className="flex items-center gap-2 text-[12px] font-medium text-[#64748B]">
+                    <Move
+                      className="h-4 w-4 text-[#0EA5E9]"
+                      strokeWidth={1.75}
+                    />
+                    <span>Wrist motion</span>
                   </div>
-                  <p className="mt-2 text-[14px] leading-snug text-[#111827]">
+                  <p className="mt-2 text-[14px] leading-snug text-[#0F172A]">
                     {active.imu}
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4">
-                  <div className="flex items-center gap-2 text-[12px] font-semibold text-[#6B7280]">
-                    <MapPin className="h-4 w-4 text-[#111827]" />
-                    <span>Geo-Fence Context</span>
+                <div className="rounded-[16px] border border-[#E5E7EB] bg-white p-4">
+                  <div className="flex items-center gap-2 text-[12px] font-medium text-[#64748B]">
+                    <MapPin
+                      className="h-4 w-4 text-[#0EA5E9]"
+                      strokeWidth={1.75}
+                    />
+                    <span>Location zone</span>
                   </div>
-                  <p className="mt-2 text-[14px] leading-snug text-[#111827]">
+                  <p className="mt-2 text-[14px] leading-snug text-[#0F172A]">
                     {active.geo}
                   </p>
                 </div>

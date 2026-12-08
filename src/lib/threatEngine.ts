@@ -1,6 +1,8 @@
+import edgeModelWeights from "./edgeModelWeights.json" with { type: "json" };
 import type {
   BiometricSample,
   IncidentEventType,
+  ModelInferenceInfo,
   ThreatAssessment,
   ThreatLevel,
 } from "./types";
@@ -10,8 +12,7 @@ function clamp(val: number, min: number, max: number): number {
 }
 
 /**
- * Extracts an 8-element normalized feature vector compatible with ONNX Runtime Web
- * tiny-anomaly models:
+ * Extracts an 8-element normalized feature vector for auraguard-tiny-mlp-v1:
  * [hrNorm, hrvDrop, gsrLevel, gsrSlope, imuJerkOrFreeze, imuRhythm, outsideZone, tamperOrSos]
  */
 export function extractFeatureVector(sample: BiometricSample): number[] {
@@ -46,13 +47,70 @@ export function extractFeatureVector(sample: BiometricSample): number[] {
 }
 
 /**
- * Privacy-first local Edge-AI multi-sensor fusion engine.
- * Evaluates PPG HR/HRV shock, GSR acute fear slope vs gradual exercise sweat,
- * 6-axis IMU rhythmic play vs struggle/freeze/3x wrist twist, geo-fence context,
- * and anti-tamper hardware continuity.
+ * Runs a real forward pass through the trained 2-layer neural network (8 -> 12 ReLU -> 4 Softmax)
+ * loaded from edgeModelWeights.json.
+ */
+export function runNeuralClassifier(
+  featureVector: number[]
+): ModelInferenceInfo {
+  const { W1, b1, W2, b2, modelName, validationAccuracy } = edgeModelWeights;
+
+  const hidden = new Array<number>(b1.length);
+  for (let h = 0; h < b1.length; h++) {
+    let sum = b1[h];
+    const row = W1[h];
+    for (let i = 0; i < featureVector.length; i++) {
+      sum += row[i] * featureVector[i];
+    }
+    hidden[h] = sum > 0 ? sum : 0;
+  }
+
+  const logits = new Array<number>(b2.length);
+  let maxLogit = -Infinity;
+  for (let c = 0; c < b2.length; c++) {
+    let sum = b2[c];
+    const row = W2[c];
+    for (let h = 0; h < hidden.length; h++) {
+      sum += row[h] * hidden[h];
+    }
+    logits[c] = sum;
+    if (sum > maxLogit) maxLogit = sum;
+  }
+
+  let expSum = 0;
+  const exps = logits.map((l) => {
+    const e = Math.exp(l - maxLogit);
+    expSum += e;
+    return e;
+  });
+
+  const pSafe = Number((exps[0] / expSum).toFixed(4));
+  const pPlay = Number((exps[1] / expSum).toFixed(4));
+  const pPre = Number((exps[2] / expSum).toFixed(4));
+  const pCrit = Number((exps[3] / expSum).toFixed(4));
+
+  const maxProb = Math.max(pSafe, pPlay, pPre, pCrit);
+
+  return {
+    modelName,
+    confidencePct: Math.round(maxProb * 100),
+    validationAccuracyPct: Math.round(validationAccuracy * 100),
+    probabilities: {
+      SAFE: pSafe,
+      ACTIVE_PLAY: pPlay,
+      PRE_ALERT: pPre,
+      CRITICAL: pCrit,
+    },
+  };
+}
+
+/**
+ * Local Edge-AI multi-sensor evaluation combining trained neural class probabilities
+ * with deterministic hardware anti-tamper safety rules.
  */
 export function evaluateThreat(sample: BiometricSample): ThreatAssessment {
   const featureVector = extractFeatureVector(sample);
+  const modelInference = runNeuralClassifier(featureVector);
   const reasonCodes: string[] = [];
 
   // 1. Immediate Hardware Anti-Tamper Overrides
@@ -68,8 +126,9 @@ export function evaluateThreat(sample: BiometricSample): ThreatAssessment {
       eventType: "STRAP_TAMPER",
       reasonCodes,
       explanation:
-        "Conductive strap loop circuit broken. Supercapacitor emergency burst active.",
+        "The strap wire is broken. Backup power sent an emergency alert.",
       featureVector,
+      modelInference,
     };
   }
 
@@ -85,8 +144,9 @@ export function evaluateThreat(sample: BiometricSample): ThreatAssessment {
       eventType: "OPTICAL_REMOVAL",
       reasonCodes,
       explanation:
-        "Backside MAX30102 optical proximity lost skin contact; possible forced watch removal.",
+        "The back sensor lost skin contact. Someone may have pulled the watch off.",
       featureVector,
+      modelInference,
     };
   }
 
@@ -103,15 +163,16 @@ export function evaluateThreat(sample: BiometricSample): ThreatAssessment {
       eventType: "SILENT_WRIST_SOS",
       reasonCodes,
       explanation:
-        "Child executed rapid 3x wrist-twist silent SOS gesture.",
+        "The child twisted their wrist three times to send a silent SOS.",
       featureVector,
+      modelInference,
     };
   }
 
-  // 3. Autonomic Multi-Sensor Fusion Scoring
-  const hrElevated = clamp((sample.bpm - 85) / 70, 0, 1); // 85..155 BPM
-  const hrvShock = clamp((55 - sample.hrvMs) / 40, 0, 1); // 55..15 ms
-  const gsrAcuteSlope = clamp(sample.gsrSlopePerSec / 3.0, 0, 1); // steep dGSR/dt = fear sweat
+  // 3. Neural + Autonomic Multi-Sensor Fusion Scoring
+  const hrElevated = clamp((sample.bpm - 85) / 70, 0, 1);
+  const hrvShock = clamp((55 - sample.hrvMs) / 40, 0, 1);
+  const gsrAcuteSlope = clamp(sample.gsrSlopePerSec / 3.0, 0, 1);
   const gsrMagnitude = clamp((sample.gsrUs - 2.5) / 14, 0, 1);
   const struggleOrFreeze = clamp(
     sample.imuJerkScore * 0.65 + sample.imuFreezeScore * 0.55,
@@ -119,7 +180,6 @@ export function evaluateThreat(sample: BiometricSample): ThreatAssessment {
     1
   );
 
-  // Rhythmic play / exercise detector: elevated HR + periodic running motion + gradual sweat + healthy HRV
   const isRhythmicExercise =
     sample.bpm >= 108 &&
     sample.imuPeriodicityScore >= 0.65 &&
@@ -128,7 +188,7 @@ export function evaluateThreat(sample: BiometricSample): ThreatAssessment {
     sample.imuFreezeScore < 0.3 &&
     sample.hrvMs >= 38;
 
-  if (isRhythmicExercise) {
+  if (isRhythmicExercise || modelInference.probabilities.ACTIVE_PLAY >= 0.75) {
     const playScore = Math.round(
       clamp(32 + hrElevated * 14 + gsrMagnitude * 7, 31, 55)
     );
@@ -143,21 +203,27 @@ export function evaluateThreat(sample: BiometricSample): ThreatAssessment {
       eventType: null,
       reasonCodes,
       explanation:
-        "Elevated HR and gradual thermal sweat match rhythmic play cadence. False alarm suppressed.",
+        "Fast heart rate and slow heat sweat match steady play. The watch ignores this to prevent false alarms.",
       featureVector,
+      modelInference,
     };
   }
 
-  // Raw autonomic fusion score (0..100)
+  // Combine physiological severity with trained neural network risk probabilities
+  const neuralRiskBoost =
+    modelInference.probabilities.CRITICAL * 24 +
+    modelInference.probabilities.PRE_ALERT * 12;
+
   let rawScore =
-    hrElevated * 18 +
-    hrvShock * 28 +
-    gsrAcuteSlope * 24 +
-    gsrMagnitude * 10 +
-    struggleOrFreeze * 22;
+    hrElevated * 14 +
+    hrvShock * 22 +
+    gsrAcuteSlope * 20 +
+    gsrMagnitude * 8 +
+    struggleOrFreeze * 18 +
+    neuralRiskBoost;
 
   if (!sample.insideSafeZone) {
-    rawScore += 12;
+    rawScore += 10;
     reasonCodes.push("OUTSIDE_SAFE_ZONE");
   }
 
@@ -172,7 +238,7 @@ export function evaluateThreat(sample: BiometricSample): ThreatAssessment {
   let eventType: IncidentEventType | null = null;
   let audioBufferArmed = false;
   let recordAudioClip = false;
-  let explanation = "Baseline autonomic vitals within safe range.";
+  let explanation = "Heart rate, sweat, and motion look normal.";
 
   if (threatScore >= 80) {
     threatLevel = "CRITICAL";
@@ -180,17 +246,17 @@ export function evaluateThreat(sample: BiometricSample): ThreatAssessment {
     audioBufferArmed = true;
     recordAudioClip = true;
     explanation =
-      "Acute HRV shock + rapid GSR fear surge with struggle/freeze pattern. Immediate critical escalation.";
+      "Beat spacing dropped fast and fear sweat spiked during a wrist grab or freeze. Alert sent to parent.";
   } else if (threatScore >= 56) {
     threatLevel = "PRE_ALERT";
     eventType = "PRE_ALERT";
     audioBufferArmed = true;
     recordAudioClip = false;
     explanation =
-      "Elevated autonomic anomaly detected; silent pre-alert active and audio ring-buffer armed.";
+      "Heart rate and sweat spiked more than normal. The microphone buffer is ready.";
   } else if (threatScore >= 31) {
     threatLevel = "ACTIVE_PLAY";
-    explanation = "Moderate activity within safe boundaries.";
+    explanation = "Normal active movement inside safe bounds.";
   }
 
   return {
@@ -204,5 +270,6 @@ export function evaluateThreat(sample: BiometricSample): ThreatAssessment {
     reasonCodes,
     explanation,
     featureVector,
+    modelInference,
   };
 }

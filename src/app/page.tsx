@@ -1,393 +1,366 @@
-import Link from "next/link";
 import {
-  ArrowRight,
+  ArrowDown,
   Check,
   Cpu,
   Database,
   Lock,
   Network,
   PhoneCall,
-  ShieldCheck,
-  Sparkles,
   X,
 } from "lucide-react";
 import { APP_NAME } from "@/lib/config";
+import { AuraGuardWordmark } from "@/components/AuraGuardLogo";
 import { Navbar } from "@/components/Navbar";
 import { HeroInteractiveCard } from "@/components/HeroInteractiveCard";
+import { SimulatorWorkspace } from "@/components/SimulatorWorkspace";
+import { ConnectivityArchitectureSection } from "@/components/ConnectivityArchitectureSection";
 import { DetectionMatrixSection } from "@/components/DetectionMatrixSection";
 import { HardwareArchitectureSection } from "@/components/HardwareArchitectureSection";
+import { AgentNetworkSection } from "@/components/AgentNetworkSection";
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-[#FAFAFA] text-[#111827]">
+    <div className="min-h-screen bg-[#FAFAFA] text-[#0F172A]">
       <Navbar />
 
       <main>
         {/* 1. HERO SECTION */}
-        <section className="mx-auto max-w-6xl px-6 pt-14 pb-20 sm:pt-20 sm:pb-28">
+        <section className="mx-auto max-w-6xl px-6 pt-12 pb-16 sm:pt-20 sm:pb-20">
           <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-[1.05fr_0.95fr]">
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-3.5 py-1.5 text-[12px] font-medium text-[#4B5563]">
-                <span className="h-2 w-2 rounded-full bg-[#10B981]" />
-                <span>
-                  Autonomous Behavioral Safety • Interactive Digital Twin
-                </span>
-              </div>
-
-              <h1 className="mt-6 text-[40px] leading-[1.04] font-semibold tracking-[-0.03em] text-[#111827] sm:text-[54px]">
-                Protection that senses danger when a child freezes.
+              <h1 className="text-[42px] leading-[1.04] font-semibold tracking-[-0.035em] text-[#0F172A] sm:text-[54px]">
+                The watch that calls for help when a child freezes.
               </h1>
 
-              <p className="mt-5 max-w-xl text-[17px] leading-[1.6] text-[#4B5563]">
-                Existing kids&apos; watches rely on manual SOS buttons that fail
-                under fear, coercion, or tonic immobility.{" "}
-                <span className="font-medium text-[#111827]">{APP_NAME}</span>{" "}
-                fuses involuntary HRV shock, electrodermal fear sweat, and
-                6-axis struggle kinematics locally on-device—paired with an
-                app-locked anti-tamper wrist clasp.
+              <p className="mt-6 max-w-prose text-[17px] leading-[1.6] text-[#475569]">
+                Kids&apos; watches rely on SOS buttons, which fail when a child
+                is too scared to move or too young to understand danger.{" "}
+                <span className="font-semibold text-[#0F172A]">{APP_NAME}</span>{" "}
+                reads heart rate, sudden sweat, and sharp wrist pulls right on
+                the watch, and locks onto the wrist until a parent unlocks it.
               </p>
 
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <Link
-                  href="/simulator"
-                  className="inline-flex items-center gap-2 rounded-full bg-[#111827] px-6 py-3.5 text-[14px] font-medium text-white shadow-sm transition-transform duration-100 hover:bg-[#1F2937] active:scale-[0.97]"
+              <div className="mt-8 flex flex-wrap items-center gap-4">
+                <a
+                  href="#live-simulator"
+                  className="tactile-btn inline-flex items-center gap-2 rounded-full bg-[#0F172A] px-6 py-3.5 text-[14px] font-medium text-white shadow-[0_6px_20px_-6px_rgba(15,23,42,0.35)] hover:bg-[#1E293B]"
                 >
-                  <span>Launch Live Simulator</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
+                  <span>Try 3D Watch Below</span>
+                  <ArrowDown className="h-4 w-4" />
+                </a>
 
                 <a
-                  href="#hardware-arch"
-                  className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-6 py-3.5 text-[14px] font-medium text-[#111827] transition-transform duration-100 hover:border-[#D1D5DB] active:scale-[0.97]"
+                  href="#connectivity"
+                  className="tactile-btn inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-5 py-3.5 text-[14px] font-medium text-[#0F172A] hover:border-[#CBD5E1]"
                 >
-                  <span>Explore Hardware</span>
+                  <span>How it connects outdoors</span>
                 </a>
               </div>
 
-              {/* Crisp Metric Strip */}
-              <div className="mt-10 grid grid-cols-3 gap-4 border-t border-[#E5E7EB] pt-6">
+              <div className="mt-10 grid grid-cols-3 gap-6 border-t border-[#E5E7EB] pt-6">
                 <div>
-                  <p className="tabular-nums text-[22px] font-semibold tracking-tight text-[#111827]">
+                  <p className="font-mono tabular-nums text-[22px] font-semibold tracking-tight text-[#0F172A]">
                     0 taps
                   </p>
-                  <p className="mt-0.5 text-[12px] text-[#6B7280]">
-                    Manual SOS required
+                  <p className="mt-1 text-[13px] text-[#64748B]">
+                    Manual SOS needed
                   </p>
                 </div>
                 <div>
-                  <p className="tabular-nums text-[22px] font-semibold tracking-tight text-[#111827]">
-                    4 signals
+                  <p className="font-mono tabular-nums text-[22px] font-semibold tracking-tight text-[#0F172A]">
+                    4 checks
                   </p>
-                  <p className="mt-0.5 text-[12px] text-[#6B7280]">
-                    PPG, GSR, IMU &amp; Geo
+                  <p className="mt-1 text-[13px] text-[#64748B]">
+                    Heart, sweat, motion, GPS
                   </p>
                 </div>
                 <div>
-                  <p className="tabular-nums text-[22px] font-semibold tracking-tight text-[#111827]">
-                    0 bytes
+                  <p className="font-mono tabular-nums text-[22px] font-semibold tracking-tight text-[#0F172A]">
+                    LTE-M SIM
                   </p>
-                  <p className="mt-0.5 text-[12px] text-[#6B7280]">
-                    Raw biometrics streamed
+                  <p className="mt-1 text-[13px] text-[#64748B]">
+                    Works without Wi-Fi
                   </p>
                 </div>
               </div>
             </div>
 
-            {/* Right: Interactive Apple-grade Digital Twin Preview */}
             <HeroInteractiveCard />
           </div>
         </section>
 
-        {/* 2. REAL-WORLD CRISIS & MARKET GAP */}
+        {/* 2. ALL-IN-ONE LIVE 3D SIMULATOR & PARENT COMMAND CENTER */}
+        <section
+          id="live-simulator"
+          className="border-t border-[#E5E7EB] bg-[#F4F6F8] py-8 sm:py-12"
+        >
+          <SimulatorWorkspace />
+        </section>
+
+        {/* 3. WHY SOS BUTTONS FAIL & COMPARISON */}
         <section
           id="crisis-gap"
           className="border-t border-[#E5E7EB] bg-white py-20 sm:py-24"
         >
           <div className="mx-auto max-w-6xl px-6">
-            <div className="max-w-2xl">
-              <p className="text-[12px] font-semibold tracking-[0.08em] text-[#6B7280] uppercase">
-                Why Current Solutions Fail
-              </p>
-              <h2 className="mt-3 text-[32px] leading-[1.1] font-semibold tracking-[-0.025em] text-[#111827] sm:text-[40px]">
-                Passive GPS and manual buttons fail during real fear.
-              </h2>
-              <p className="mt-4 text-[16px] leading-relaxed text-[#6B7280]">
-                Designed for children aged 4–14 across school commutes,
-                playgrounds, and non-verbal care environments where pressing an
-                SOS button is unrealistic.
-              </p>
-            </div>
-
-            {/* 3 Failure Modes */}
-            <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-3">
-              <div className="rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] p-6">
-                <span className="tabular-nums text-[12px] font-semibold text-[#EF4444]">
-                  01 • TONIC IMMOBILITY
-                </span>
-                <h3 className="mt-2 text-[17px] font-semibold text-[#111827]">
-                  Children freeze under shock
-                </h3>
-                <p className="mt-2 text-[14px] leading-relaxed text-[#6B7280]">
-                  In sudden fear or coercion, the nervous system triggers
-                  immobility—a panicked child cannot unlock a screen or hold an
-                  SOS key.
+            <div className="grid grid-cols-1 gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
+              <div>
+                <h2 className="text-[30px] leading-[1.12] font-semibold tracking-[-0.025em] text-[#0F172A] sm:text-[36px]">
+                  Why SOS buttons fail kids in danger
+                </h2>
+                <p className="mt-4 max-w-prose text-[15px] leading-[1.6] text-[#475569]">
+                  Designed for children aged 4 to 14 on school commutes, at
+                  playgrounds, and in care settings where a child cannot press a
+                  button for help.
                 </p>
+
+                <div className="mt-8 divide-y divide-[#E5E7EB] border-y border-[#E5E7EB]">
+                  <div className="py-5">
+                    <div className="flex items-baseline gap-3">
+                      <span className="font-mono text-[13px] font-medium text-[#64748B]">
+                        1.
+                      </span>
+                      <h3 className="text-[16px] font-semibold text-[#0F172A]">
+                        Children often freeze in fear
+                      </h3>
+                    </div>
+                    <p className="mt-1.5 pl-6 text-[14px] leading-relaxed text-[#475569]">
+                      Shock makes it hard to move. A scared child cannot unlock
+                      a watch screen or hold down an SOS key.
+                    </p>
+                  </div>
+
+                  <div className="py-5">
+                    <div className="flex items-baseline gap-3">
+                      <span className="font-mono text-[13px] font-medium text-[#64748B]">
+                        2.
+                      </span>
+                      <h3 className="text-[16px] font-semibold text-[#0F172A]">
+                        Young kids miss warning signs
+                      </h3>
+                    </div>
+                    <p className="mt-1.5 pl-6 text-[14px] leading-relaxed text-[#475569]">
+                      A small child may not know that a touch is wrong, even
+                      when their heart races and their palms begin to sweat.
+                    </p>
+                  </div>
+
+                  <div className="py-5">
+                    <div className="flex items-baseline gap-3">
+                      <span className="font-mono text-[13px] font-medium text-[#64748B]">
+                        3.
+                      </span>
+                      <h3 className="text-[16px] font-semibold text-[#0F172A]">
+                        Straps come off too easily
+                      </h3>
+                    </div>
+                    <p className="mt-1.5 pl-6 text-[14px] leading-relaxed text-[#475569]">
+                      Someone can unbuckle and throw away a normal watch in
+                      seconds. Once the watch leaves the wrist, tracking stops.
+                    </p>
+                  </div>
+                </div>
               </div>
 
-              <div className="rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] p-6">
-                <span className="tabular-nums text-[12px] font-semibold text-[#EF4444]">
-                  02 • UNRECOGNIZED THREAT
-                </span>
-                <h3 className="mt-2 text-[17px] font-semibold text-[#111827]">
-                  Young kids cannot report &ldquo;bad touch&rdquo;
-                </h3>
-                <p className="mt-2 text-[14px] leading-relaxed text-[#6B7280]">
-                  Young or non-verbal children often do not consciously
-                  understand inappropriate contact, yet their sympathetic
-                  nervous system spikes immediately.
-                </p>
-              </div>
+              <div className="overflow-hidden rounded-[24px] border border-[#E5E7EB] bg-white shadow-[0_12px_36px_-24px_rgba(15,23,42,0.12)]">
+                <div className="border-b border-[#E5E7EB] bg-[#FAFAFA] px-6 py-4">
+                  <h3 className="text-[15px] font-semibold text-[#0F172A]">
+                    How {APP_NAME} compares
+                  </h3>
+                  <p className="mt-0.5 text-[12px] text-[#64748B]">
+                    Kids GPS watches vs. medical wearables vs. {APP_NAME}
+                  </p>
+                </div>
 
-              <div className="rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] p-6">
-                <span className="tabular-nums text-[12px] font-semibold text-[#EF4444]">
-                  03 • FORCED REMOVAL
-                </span>
-                <h3 className="mt-2 text-[17px] font-semibold text-[#111827]">
-                  Standard straps are easily discarded
-                </h3>
-                <p className="mt-2 text-[14px] leading-relaxed text-[#6B7280]">
-                  Ordinary watches can be unbuckled and thrown away in seconds.
-                  Without an electronic lock and conductive loop, tracking ends
-                  when the watch leaves the wrist.
-                </p>
-              </div>
-            </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[540px] border-collapse text-left text-[13.5px]">
+                    <thead>
+                      <tr className="border-b border-[#E5E7EB] text-[12px] font-medium text-[#64748B]">
+                        <th className="px-5 py-3.5">Feature</th>
+                        <th className="px-4 py-3.5">Kids GPS</th>
+                        <th className="px-4 py-3.5">Medical watch</th>
+                        <th className="bg-[#F0F9FF] px-5 py-3.5 font-semibold text-[#0F172A]">
+                          {APP_NAME}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E5E7EB]">
+                      <tr>
+                        <td className="px-5 py-4 font-medium text-[#0F172A]">
+                          Spots panic without a button
+                        </td>
+                        <td className="px-4 py-4 text-[#64748B]">
+                          <span className="inline-flex items-center gap-1">
+                            <X className="h-3.5 w-3.5 text-[#EF4444]" /> No
+                          </span>
+                        </td>
+                        <td className="px-4 py-4 text-[#64748B]">
+                          Seizures only
+                        </td>
+                        <td className="bg-[#F0F9FF] px-5 py-4 font-medium text-[#0F172A]">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Check className="h-4 w-4 text-[#10B981]" /> Heart,
+                            sweat, motion
+                          </span>
+                        </td>
+                      </tr>
 
-            {/* Market & Tech Gap Comparison Table */}
-            <div className="mt-10 overflow-hidden rounded-3xl border border-[#E5E7EB] bg-white">
-              <div className="border-b border-[#E5E7EB] bg-[#FAFAFA] px-6 py-4">
-                <h3 className="text-[15px] font-semibold text-[#111827]">
-                  Market &amp; Technology Gap Comparison
-                </h3>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[640px] border-collapse text-left text-[14px]">
-                  <thead>
-                    <tr className="border-b border-[#E5E7EB] text-[12px] font-semibold tracking-[0.04em] text-[#6B7280] uppercase">
-                      <th className="px-6 py-4">Capability</th>
-                      <th className="px-6 py-4">Consumer Kids Watches</th>
-                      <th className="px-6 py-4">
-                        Clinical Wearables (e.g. Embrace2)
-                      </th>
-                      <th className="bg-[#10B981]/5 px-6 py-4 text-[#111827]">
-                        {APP_NAME} Architecture
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#E5E7EB]">
-                    <tr>
-                      <td className="px-6 py-4 font-medium text-[#111827]">
-                        Autonomic Threat Detection (PPG + GSR + IMU)
-                      </td>
-                      <td className="px-6 py-4 text-[#6B7280]">
-                        <span className="inline-flex items-center gap-1.5">
-                          <X className="h-4 w-4 text-[#EF4444]" /> 0% (Manual
-                          SOS)
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-[#6B7280]">
-                        <span className="inline-flex items-center gap-1.5">
-                          <Check className="h-4 w-4 text-[#10B981]" /> Clinical
-                          epilepsy focus
-                        </span>
-                      </td>
-                      <td className="bg-[#10B981]/5 px-6 py-4 font-medium text-[#111827]">
-                        <span className="inline-flex items-center gap-1.5">
-                          <Check className="h-4 w-4 text-[#10B981]" /> Child
-                          panic &amp; struggle fusion
-                        </span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="px-6 py-4 font-medium text-[#111827]">
-                        Parent-Locked Anti-Tamper Clasp &amp; Loop
-                      </td>
-                      <td className="px-6 py-4 text-[#6B7280]">
-                        <span className="inline-flex items-center gap-1.5">
-                          <X className="h-4 w-4 text-[#EF4444]" /> Standard
-                          buckle
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-[#6B7280]">
-                        <span className="inline-flex items-center gap-1.5">
-                          <X className="h-4 w-4 text-[#EF4444]" /> None
-                        </span>
-                      </td>
-                      <td className="bg-[#10B981]/5 px-6 py-4 font-medium text-[#111827]">
-                        <span className="inline-flex items-center gap-1.5">
-                          <Check className="h-4 w-4 text-[#10B981]" /> Solenoid
-                          lock + supercap loop
-                        </span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="px-6 py-4 font-medium text-[#111827]">
-                        Play vs. Panic False-Alarm Suppression
-                      </td>
-                      <td className="px-6 py-4 text-[#6B7280]">N/A</td>
-                      <td className="px-6 py-4 text-[#6B7280]">
-                        Prescription / clinical tuning
-                      </td>
-                      <td className="bg-[#10B981]/5 px-6 py-4 font-medium text-[#111827]">
-                        <span className="inline-flex items-center gap-1.5">
-                          <Check className="h-4 w-4 text-[#10B981]" /> Local
-                          Edge-AI cadence filter
-                        </span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="px-6 py-4 font-medium text-[#111827]">
-                        Accessibility &amp; Target Positioning
-                      </td>
-                      <td className="px-6 py-4 text-[#6B7280]">
-                        Mass consumer (GPS only)
-                      </td>
-                      <td className="px-6 py-4 text-[#6B7280]">
-                        $250–$1,000+ Rx device
-                      </td>
-                      <td className="bg-[#10B981]/5 px-6 py-4 font-medium text-[#111827]">
-                        Target low-cost consumer architecture
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
+                      <tr>
+                        <td className="px-5 py-4 font-medium text-[#0F172A]">
+                          Locks strap to wrist
+                        </td>
+                        <td className="px-4 py-4 text-[#64748B]">
+                          <span className="inline-flex items-center gap-1">
+                            <X className="h-3.5 w-3.5 text-[#EF4444]" /> Open
+                            buckle
+                          </span>
+                        </td>
+                        <td className="px-4 py-4 text-[#64748B]">
+                          <span className="inline-flex items-center gap-1">
+                            <X className="h-3.5 w-3.5 text-[#EF4444]" /> No
+                          </span>
+                        </td>
+                        <td className="bg-[#F0F9FF] px-5 py-4 font-medium text-[#0F172A]">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Check className="h-4 w-4 text-[#10B981]" /> App
+                            lock + cut wire
+                          </span>
+                        </td>
+                      </tr>
+
+                      <tr>
+                        <td className="px-5 py-4 font-medium text-[#0F172A]">
+                          Ignores playground running
+                        </td>
+                        <td className="px-4 py-4 text-[#64748B]">No</td>
+                        <td className="px-4 py-4 text-[#64748B]">
+                          Clinic tuned
+                        </td>
+                        <td className="bg-[#F0F9FF] px-5 py-4 font-medium text-[#0F172A]">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Check className="h-4 w-4 text-[#10B981]" /> Step
+                            rhythm filter
+                          </span>
+                        </td>
+                      </tr>
+
+                      <tr>
+                        <td className="px-5 py-4 font-medium text-[#0F172A]">
+                          Cost and access
+                        </td>
+                        <td className="px-4 py-4 text-[#64748B]">
+                          Retail GPS watch
+                        </td>
+                        <td className="px-4 py-4 font-mono text-[12px] text-[#64748B]">
+                          $250-$1,000+ Rx
+                        </td>
+                        <td className="bg-[#F0F9FF] px-5 py-4 font-medium text-[#0F172A]">
+                          Low-cost build plan
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* 3. BIOLOGICAL DETECTION & FALSE-ALARM MATRIX */}
+        {/* 4. HOW THE WATCH CONNECTS OUTDOORS & INDOORS */}
+        <ConnectivityArchitectureSection />
+
+        {/* 5. HOW THE WATCH SPOTS DANGER */}
         <DetectionMatrixSection />
 
-        {/* 4. HARDWARE ARCHITECTURE & BOM EXPLORER */}
+        {/* 6. HARDWARE PLAN */}
         <HardwareArchitectureSection />
 
-        {/* 5. PRIVACY-FIRST HYBRID AI & OPEN ECOSYSTEM */}
+        {/* 7. OPEN AGENTIC WEB (4 CALLABLE BROWSER AGENTS) */}
+        <AgentNetworkSection />
+
+        {/* 8. WHAT STAYS ON THE WATCH */}
         <section
           id="hybrid-ecosystem"
           className="border-t border-[#E5E7EB] bg-white py-20 sm:py-24"
         >
           <div className="mx-auto max-w-6xl px-6">
             <div className="max-w-2xl">
-              <p className="text-[12px] font-semibold tracking-[0.08em] text-[#6B7280] uppercase">
-                Privacy is the Architecture, Not a Setting
-              </p>
-              <h2 className="mt-3 text-[32px] leading-[1.1] font-semibold tracking-[-0.025em] text-[#111827] sm:text-[40px]">
-                One local Edge-AI core. Zero continuous surveillance.
+              <h2 className="text-[30px] leading-[1.12] font-semibold tracking-[-0.025em] text-[#0F172A] sm:text-[38px]">
+                The watch keeps raw body data on the wrist
               </h2>
-              <p className="mt-4 text-[16px] leading-relaxed text-[#6B7280]">
-                A child-safety wearable must never become a cloud surveillance
-                microphone. Continuous raw biometrics stay on the device; only
-                verified incident packets escalate across the parent ecosystem.
+              <p className="mt-4 max-w-prose text-[16px] leading-[1.6] text-[#475569]">
+                A safety watch should not listen to a child all day or upload
+                every heartbeat. The trained model scores sensors locally and
+                sends an alert only when danger appears.
               </p>
             </div>
 
-            <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] p-6">
-                <Cpu className="h-5 w-5 text-[#111827]" />
-                <h3 className="mt-4 text-[16px] font-semibold text-[#111827]">
-                  1. Local Edge Inference
+            <div className="mt-10 divide-y divide-[#E5E7EB] overflow-hidden rounded-[24px] border border-[#E5E7EB] bg-[#FAFAFA] md:grid md:grid-cols-4 md:divide-x md:divide-y-0">
+              <div className="p-6">
+                <Cpu className="h-5 w-5 text-[#0EA5E9]" strokeWidth={1.75} />
+                <h3 className="mt-4 text-[15px] font-semibold text-[#0F172A]">
+                  1. Checks run on the watch
                 </h3>
-                <p className="mt-2 text-[13px] leading-relaxed text-[#6B7280]">
-                  <code className="rounded bg-white px-1.5 py-0.5 text-[12px] text-[#111827]">
-                    threatEngine.ts
-                  </code>{" "}
-                  evaluates PPG, GSR slope, and IMU rhythms locally. Raw streams
-                  are never uploaded.
+                <p className="mt-2 text-[13.5px] leading-relaxed text-[#475569]">
+                  The trained neural classifier reads pulse, sweat, and motion
+                  locally. Raw readings do not stream to external servers.
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] p-6">
-                <Network className="h-5 w-5 text-[#111827]" />
-                <h3 className="mt-4 text-[16px] font-semibold text-[#111827]">
-                  2. Open Agentic Network
+              <div className="p-6">
+                <Network
+                  className="h-5 w-5 text-[#0EA5E9]"
+                  strokeWidth={1.75}
+                />
+                <h3 className="mt-4 text-[15px] font-semibold text-[#0F172A]">
+                  2. Alerts fire on spikes
                 </h3>
-                <p className="mt-2 text-[13px] leading-relaxed text-[#6B7280]">
-                  Four discoverable web agents (Sensor, Triage, Parent Alert,
-                  and Rescue Dispatch) coordinate autonomous escalation via an
-                  open network manifest.
+                <p className="mt-2 text-[13.5px] leading-relaxed text-[#475569]">
+                  If the threat score hits 56 or higher, or someone cuts the
+                  strap, the LTE-M modem wakes and sends GPS plus lock status.
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] p-6">
-                <PhoneCall className="h-5 w-5 text-[#111827]" />
-                <h3 className="mt-4 text-[16px] font-semibold text-[#111827]">
-                  3. Parent Triage &amp; Voice Line
+              <div className="p-6">
+                <PhoneCall
+                  className="h-5 w-5 text-[#0EA5E9]"
+                  strokeWidth={1.75}
+                />
+                <h3 className="mt-4 text-[15px] font-semibold text-[#0F172A]">
+                  3. Two-line parent summary
                 </h3>
-                <p className="mt-2 text-[13px] leading-relaxed text-[#6B7280]">
-                  On Critical alerts, LLM triage converts multi-sensor spikes
-                  into a plain 2-sentence brief alongside real-time strap
-                  lock/unlock sync and voice rescue escalation.
+                <p className="mt-2 text-[13.5px] leading-relaxed text-[#475569]">
+                  The parent panel turns the sensor spike into two plain
+                  sentences and lets the guardian lock or unlock the clasp.
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] p-6">
-                <Database className="h-5 w-5 text-[#111827]" />
-                <h3 className="mt-4 text-[16px] font-semibold text-[#111827]">
-                  4. Federated &amp; Verifiable Proof
+              <div className="p-6">
+                <Database
+                  className="h-5 w-5 text-[#10B981]"
+                  strokeWidth={1.75}
+                />
+                <h3 className="mt-4 text-[15px] font-semibold text-[#0F172A]">
+                  4. Next planned add-ons
                 </h3>
-                <p className="mt-2 text-[13px] leading-relaxed text-[#6B7280]">
-                  Off-device model updates aggregate without raw biometrics,
-                  while Critical incident hashes anchor immutable proof so
-                  records cannot be altered.
+                <p className="mt-2 text-[13.5px] leading-relaxed text-[#475569]">
+                  Upcoming steps add automated helper alerts, a parent voice
+                  call line, and tamper-proof alert records.
                 </p>
               </div>
-            </div>
-
-            {/* Bottom Launch Banner */}
-            <div className="mt-12 flex flex-col items-start justify-between gap-6 rounded-3xl border border-[#E5E7EB] bg-[#FAFAFA] p-8 sm:flex-row sm:items-center sm:p-10">
-              <div className="max-w-xl">
-                <div className="inline-flex items-center gap-2 text-[12px] font-semibold text-[#10B981]">
-                  <Sparkles className="h-4 w-4" />
-                  <span>ZERO-HARDWARE INTERACTIVE DEMO</span>
-                </div>
-                <h3 className="mt-2 text-[24px] font-semibold tracking-tight text-[#111827] sm:text-[28px]">
-                  Test all 5 autonomic scenarios in the 3D Digital Twin.
-                </h3>
-                <p className="mt-2 text-[14px] leading-relaxed text-[#6B7280]">
-                  Rotate the 3D smartwatch, toggle the Exploded Hardware View,
-                  verify how Park Running suppresses false alarms, and test
-                  remote strap locking in real time.
-                </p>
-              </div>
-
-              <Link
-                href="/simulator"
-                className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#111827] px-6 py-3.5 text-[14px] font-medium text-white shadow-sm transition-transform duration-100 hover:bg-[#1F2937] active:scale-[0.97]"
-              >
-                <span>Open Live Simulator</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
             </div>
           </div>
         </section>
       </main>
 
-      {/* FOOTER */}
       <footer className="border-t border-[#E5E7EB] bg-[#FAFAFA] py-10">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-6 text-[13px] text-[#6B7280] sm:flex-row sm:items-center">
-          <div className="flex items-center gap-2 text-[#111827]">
-            <ShieldCheck className="h-4 w-4 text-[#10B981]" />
-            <span className="font-semibold">{APP_NAME}</span>
-            <span className="text-[#6B7280]">
-              • Autonomous Child Safety Digital Twin
-            </span>
-          </div>
-          <p className="flex items-center gap-1.5 text-[12px] text-[#6B7280]">
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-6 text-[13px] text-[#64748B] sm:flex-row sm:items-center">
+          <AuraGuardWordmark heightClass="h-7" />
+          <p className="flex items-center gap-1.5 text-[12px] text-[#64748B]">
             <Lock className="h-3.5 w-3.5" />
             <span>
-              Interactive Software Digital Twin &amp; Reference Architecture
-              (Bench Hardware Prototype: Phase 2).
+              Interactive software simulator and hardware plan. Physical bench
+              prototype comes in Phase 2.
             </span>
           </p>
         </div>
