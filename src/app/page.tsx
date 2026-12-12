@@ -45,7 +45,7 @@ export default function HomePage() {
                   href="#live-simulator"
                   className="tactile-btn inline-flex items-center gap-2 rounded-full bg-[#0F172A] px-6 py-3.5 text-[14px] font-medium text-white shadow-[0_6px_20px_-6px_rgba(15,23,42,0.35)] hover:bg-[#1E293B]"
                 >
-                  <span>Try 3D Watch Below</span>
+                  <span>Test Panic &amp; 3D Watch Live</span>
                   <ArrowDown className="h-4 w-4" />
                 </a>
 
@@ -56,6 +56,10 @@ export default function HomePage() {
                   <span>How it connects outdoors</span>
                 </a>
               </div>
+
+              <p className="mt-3 text-[12px] text-[#64748B]">
+                Interactive · No signup required
+              </p>
 
               <div className="mt-10 grid grid-cols-3 gap-6 border-t border-[#E5E7EB] pt-6">
                 <div>
@@ -83,6 +87,11 @@ export default function HomePage() {
                   </p>
                 </div>
               </div>
+
+              <p className="mt-5 text-[12.5px] text-[#64748B]">
+                Live demo: tiny MLP threat scoring, 3D tamper twin, persistent
+                alert log, and 4-agent browser pipeline.
+              </p>
             </div>
 
             <HeroInteractiveCard />
@@ -97,7 +106,10 @@ export default function HomePage() {
           <SimulatorWorkspace />
         </section>
 
-        {/* 3. WHY SOS BUTTONS FAIL & COMPARISON */}
+        {/* 3. OPEN AGENTIC WEB (4 CALLABLE BROWSER AGENTS) */}
+        <AgentNetworkSection />
+
+        {/* 4. WHY SOS BUTTONS FAIL & COMPARISON */}
         <section
           id="crisis-gap"
           className="border-t border-[#E5E7EB] bg-white py-20 sm:py-24"
@@ -272,11 +284,8 @@ export default function HomePage() {
         {/* 5. HOW THE WATCH SPOTS DANGER */}
         <DetectionMatrixSection />
 
-        {/* 6. HARDWARE PLAN */}
+        {/* 7. HARDWARE PLAN */}
         <HardwareArchitectureSection />
-
-        {/* 7. OPEN AGENTIC WEB (4 CALLABLE BROWSER AGENTS) */}
-        <AgentNetworkSection />
 
         {/* 8. WHAT STAYS ON THE WATCH */}
         <section
@@ -378,13 +387,80 @@ export default function HomePage() {
                 </p>
               </div>
             </div>
+
+            {/* Quick FAQ for Parents & Judges */}
+            <div className="mt-10 rounded-[24px] border border-[#E5E7EB] bg-[#FAFAFA] p-6 sm:p-8">
+              <h3 className="text-[18px] font-semibold tracking-tight text-[#0F172A]">
+                Common questions
+              </h3>
+              <div className="mt-4 divide-y divide-[#E5E7EB]">
+                {[
+                  [
+                    "Will running or playing trigger false alarms?",
+                    "No. The on-device model separates steady rhythmic running from sudden freeze/panic spikes and suppresses alerts during normal active play.",
+                  ],
+                  [
+                    "Does the watch listen or stream audio all day?",
+                    "No. Raw pulse, sweat, and motion stay on the wrist. A 10-second audio clip is only armed when the threat score reaches Critical (80+).",
+                  ],
+                  [
+                    "What happens if someone cuts the strap?",
+                    "Cutting the strap breaks the internal tamper wire, immediately switching to backup supercapacitor power to fire a Critical alert with GPS.",
+                  ],
+                  [
+                    "Does it require a phone nearby?",
+                    "No. Built-in LTE-M eSIM and GPS work independently outdoors on school commutes without needing a paired phone.",
+                  ],
+                ].map(([q, a]) => (
+                  <details key={q} className="group py-3.5">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[14px] font-medium text-[#0F172A]">
+                      <span>{q}</span>
+                      <span className="text-[18px] leading-none text-[#64748B] transition-transform group-open:rotate-45">
+                        +
+                      </span>
+                    </summary>
+                    <p className="mt-2 max-w-prose text-[13.5px] leading-relaxed text-[#475569]">
+                      {a}
+                    </p>
+                  </details>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-8 flex flex-col items-start justify-between gap-4 rounded-[24px] border border-[#E5E7EB] bg-[#FAFAFA] p-6 sm:flex-row sm:items-center sm:p-8">
+              <div>
+                <h3 className="text-[18px] font-semibold tracking-tight text-[#0F172A]">
+                  Ready to test the full safety loop?
+                </h3>
+                <p className="mt-1 text-[14px] text-[#475569]">
+                  Trigger Panic, Silent SOS, or Strap Cut in the 3D simulator
+                  and inspect the 4-agent response.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <a
+                  href="#live-simulator"
+                  className="tactile-btn inline-flex items-center gap-2 rounded-full bg-[#0F172A] px-5 py-2.5 text-[13.5px] font-medium text-white hover:bg-[#1E293B]"
+                >
+                  <span>Run a Live Threat Scenario</span>
+                </a>
+                <a
+                  href="/agent-network.json"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="tactile-btn inline-flex items-center rounded-full border border-[#E5E7EB] bg-white px-4 py-2.5 text-[13.5px] font-medium text-[#0F172A] hover:border-[#CBD5E1]"
+                >
+                  <span>Inspect agent-network.json</span>
+                </a>
+              </div>
+            </div>
           </div>
         </section>
       </main>
 
       <footer className="border-t border-[#E5E7EB] bg-[#FAFAFA] py-10">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-6 text-[13px] text-[#64748B] sm:flex-row sm:items-center">
-          <AuraGuardWordmark heightClass="h-7" />
+          <AuraGuardWordmark heightClass="h-[22px]" textClassName="text-[17px]" />
           <p className="flex items-center gap-1.5 text-[12px] text-[#64748B]">
             <Lock className="h-3.5 w-3.5" />
             <span>

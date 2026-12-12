@@ -1,13 +1,13 @@
 import { APP_NAME } from "@/lib/config";
 
 export function AuraGuardWatchMark({
-  className = "h-10 w-10",
+  className = "h-[30px] w-auto",
 }: {
   className?: string;
 }) {
   return (
     <svg
-      viewBox="0 0 64 64"
+      viewBox="4 2 56 60"
       fill="none"
       aria-hidden="true"
       className={className}
@@ -58,15 +58,17 @@ export function AuraGuardWatchMark({
 }
 
 export function AuraGuardWordmark({
-  heightClass = "h-10",
+  heightClass = "h-[30px]",
+  textClassName = "text-[20px]",
 }: {
   heightClass?: string;
+  textClassName?: string;
 }) {
   const isDefaultBrand = APP_NAME.trim().toUpperCase() === "AURAGUARD";
 
   if (!isDefaultBrand) {
     return (
-      <span className="inline-flex items-center gap-2">
+      <span className="inline-flex items-center gap-1.5">
         <AuraGuardWatchMark className={heightClass} />
         <span className="text-[17px] font-bold tracking-[-0.02em] text-[#0E172A] uppercase">
           {APP_NAME}
@@ -77,14 +79,18 @@ export function AuraGuardWordmark({
 
   return (
     <span
-      className="inline-flex items-center select-none"
+      className="inline-flex items-center gap-[3px] select-none"
       aria-label={APP_NAME}
     >
-      <span className="text-[19px] leading-none font-extrabold tracking-[0.02em] text-[#0E172A]">
+      <span
+        className={`${textClassName} leading-[0.82] font-extrabold tracking-[0.01em] text-[#0E172A]`}
+      >
         AURA
       </span>
-      <AuraGuardWatchMark className={`${heightClass} -mx-[1px] w-auto`} />
-      <span className="text-[19px] leading-none font-extrabold tracking-[0.02em] text-[#0E172A]">
+      <AuraGuardWatchMark className={`${heightClass} w-auto shrink-0`} />
+      <span
+        className={`${textClassName} leading-[0.82] font-extrabold tracking-[0.01em] text-[#0E172A]`}
+      >
         UARD
       </span>
     </span>

@@ -56,7 +56,7 @@ export function QRMotionBridgeModal({
             />
             <span className="text-[#111827]">
               {phoneConnected
-                ? "Phone connected"
+                ? "Phone motion active"
                 : "Scan QR code with your phone"}
             </span>
           </div>

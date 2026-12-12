@@ -562,27 +562,27 @@ function WatchAssembly({
     const speed = Math.min(1, delta * 7.5);
     const t = state.clock.getElapsedTime();
 
-    // True vertical + depth separated Exploded View stack (Case, PCB, Battery, Sensors, Strap)
-    const targetGlassY = exploded ? 1.72 : 0;
-    const targetGlassZ = exploded ? 0.65 : 0.21;
+    // True vertical + depth separated Exploded View stack fitted cleanly with padding
+    const targetGlassY = exploded ? 3.35 : 0;
+    const targetGlassZ = exploded ? 0.55 : 0.21;
 
-    const targetOledY = exploded ? 1.52 : 0;
-    const targetOledZ = exploded ? 0.42 : 0.175;
+    const targetOledY = exploded ? 3.22 : 0;
+    const targetOledZ = exploded ? 0.34 : 0.175;
 
-    const targetChassisY = exploded ? 1.05 : 0;
-    const targetChassisZ = exploded ? 0.12 : 0;
+    const targetChassisY = exploded ? 3.1 : 0;
+    const targetChassisZ = exploded ? 0.1 : 0;
 
-    const targetPcbY = exploded ? 0.12 : 0;
-    const targetPcbZ = exploded ? 0.05 : 0.01;
+    const targetPcbY = exploded ? 1.15 : 0;
+    const targetPcbZ = exploded ? 0.06 : 0.01;
 
-    const targetBatY = exploded ? -0.72 : 0;
-    const targetBatZ = exploded ? -0.1 : -0.04;
+    const targetBatY = exploded ? -0.35 : 0;
+    const targetBatZ = exploded ? 0.0 : -0.04;
 
-    const targetBackY = exploded ? -1.48 : 0;
-    const targetBackZ = exploded ? -0.25 : -0.19;
+    const targetBackY = exploded ? -2.0 : 0;
+    const targetBackZ = exploded ? -0.05 : -0.19;
 
-    const targetStrapY = exploded ? -1.95 : 0;
-    const targetStrapZ = exploded ? -0.55 : 0;
+    const targetStrapY = exploded ? -3.65 : 0;
+    const targetStrapZ = exploded ? -0.1 : 0;
 
     if (glassGroupRef.current) {
       glassGroupRef.current.position.y = THREE.MathUtils.lerp(
@@ -738,21 +738,21 @@ function WatchAssembly({
   const pearlWhite = "#FFFFFF";
   const wireColor = tamperIntact ? "#2563EB" : "#EF4444";
 
-  const showOpenBand = bandOpen || exploded;
+  const showOpenBand = bandOpen && !exploded;
 
   return (
     <group
       rotation={
         exploded
-          ? [0.06, -0.38, 0]
+          ? [0.22, -0.44, 0]
           : bandOpen
             ? [0.02, -0.2, 0]
             : [0.08, -0.46, 0]
       }
       position={
-        exploded ? [-0.28, 0.2, 0] : bandOpen ? [0, 0, 0] : [0, 0, 0.55]
+        exploded ? [-0.36, 0.36, 0] : bandOpen ? [0, 0, 0] : [0, 0, 0.55]
       }
-      scale={exploded ? 0.56 : bandOpen ? 0.68 : 1}
+      scale={exploded ? 0.39 : bandOpen ? 0.68 : 1}
     >
       {/* LAYER 1A: Curved Front Cover Glass */}
       <group ref={glassGroupRef} position={[0, 0, 0.21]}>
@@ -911,7 +911,7 @@ function WatchAssembly({
         )}
       </group>
 
-      {/* LAYER 4: Pearl White Rear Backplate + Optical PPG + Gold GSR Sensors */}
+      {/* LAYER 4: Optical Carrier + PPG Array + Brushed Gold GSR Sensors */}
       <group ref={backplateGroupRef} position={[0, 0, -0.19]}>
         <mesh geometry={backplateGeo}>
           <meshStandardMaterial
@@ -920,6 +920,86 @@ function WatchAssembly({
             metalness={0.03}
           />
         </mesh>
+
+        {/* Top-facing sapphire/slate optical module tray + copper flex ribbon + GSR rails */}
+        <RoundedBox
+          args={[1.14, 1.38, 0.032]}
+          radius={0.14}
+          position={[0, 0, 0.014]}
+        >
+          <meshStandardMaterial
+            color="#1E293B"
+            roughness={0.26}
+            metalness={0.35}
+          />
+        </RoundedBox>
+        <mesh position={[0, 0.02, 0.036]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.32, 0.34, 0.024, 32]} />
+          <meshStandardMaterial
+            color="#0B0F17"
+            roughness={0.14}
+            metalness={0.22}
+          />
+        </mesh>
+        <mesh position={[0, 0.02, 0.049]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.31, 0.022, 12, 36]} />
+          <meshStandardMaterial
+            color="#EAB308"
+            metalness={0.88}
+            roughness={0.2}
+          />
+        </mesh>
+        <mesh position={[0, 0.02, 0.052]}>
+          <sphereGeometry args={[0.048, 16, 16]} />
+          <meshStandardMaterial
+            color="#10B981"
+            emissive={isCritical ? "#EF4444" : "#10B981"}
+            emissiveIntensity={1.6}
+          />
+        </mesh>
+        {/* Copper flex-PCB ribbon & gold connector */}
+        <mesh position={[0, 0.48, 0.035]}>
+          <boxGeometry args={[0.28, 0.52, 0.018]} />
+          <meshStandardMaterial
+            color="#D97706"
+            metalness={0.78}
+            roughness={0.26}
+          />
+        </mesh>
+        <RoundedBox
+          args={[0.32, 0.1, 0.026]}
+          radius={0.015}
+          position={[0, 0.72, 0.045]}
+        >
+          <meshStandardMaterial
+            color="#FBBF24"
+            metalness={0.9}
+            roughness={0.18}
+          />
+        </RoundedBox>
+        {/* Flanking brushed gold GSR sweat electrodes */}
+        <RoundedBox
+          args={[0.14, 0.58, 0.028]}
+          radius={0.03}
+          position={[-0.44, -0.04, 0.036]}
+        >
+          <meshStandardMaterial
+            color="#EAB308"
+            metalness={0.88}
+            roughness={0.2}
+          />
+        </RoundedBox>
+        <RoundedBox
+          args={[0.14, 0.58, 0.028]}
+          radius={0.03}
+          position={[0.44, -0.04, 0.036]}
+        >
+          <meshStandardMaterial
+            color="#EAB308"
+            metalness={0.88}
+            roughness={0.2}
+          />
+        </RoundedBox>
 
         <mesh position={[0, 0, -0.048]} rotation={[Math.PI / 2, 0, 0]}>
           <cylinderGeometry args={[0.38, 0.4, 0.035, 36]} />
@@ -1000,8 +1080,11 @@ function WatchAssembly({
       {/* LAYER 5: Sky Blue Silicone Straps (Closed Wrist Loop vs Open Band) */}
       <group ref={strapGroupRef}>
         {!showOpenBand ? (
-          <group>
-            {/* Top arm (flips up & outward when cut) */}
+          <group
+            scale={exploded ? [1, 0.48, 0.9] : [1, 1, 1]}
+            position={[0, 0, exploded ? 0.52 : 0]}
+          >
+            {/* Top arm (anchored to top lug) */}
             <group ref={topCutArmRef}>
               <mesh geometry={topClosedArmGeo}>
                 <meshStandardMaterial
@@ -1100,6 +1183,8 @@ function WatchAssembly({
                 )}
               </group>
             </group>
+
+            {!tamperIntact && null}
           </group>
         ) : (
           <group>
@@ -1187,17 +1272,18 @@ function WatchAssembly({
               </>
             )}
 
-            {exploded && (
-              <LayerLabel
-                num="5"
-                label="Strap + Clasp"
-                partKey="clasp"
-                selectedPart={selectedPart}
-                onSelectPart={onSelectPart}
-                position={[1.55, -0.35, -0.1]}
-              />
-            )}
           </group>
+        )}
+
+        {exploded && (
+          <LayerLabel
+            num="5"
+            label="Strap + Clasp"
+            partKey="clasp"
+            selectedPart={selectedPart}
+            onSelectPart={onSelectPart}
+            position={[1.55, 0, -0.25]}
+          />
         )}
       </group>
     </group>

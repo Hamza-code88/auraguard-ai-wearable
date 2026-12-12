@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowDownRight, ArrowLeft } from "lucide-react";
+import { ArrowLeft, Play } from "lucide-react";
 import { AuraGuardWordmark } from "@/components/AuraGuardLogo";
 
 export function Navbar() {
@@ -10,13 +10,13 @@ export function Navbar() {
   const isStandaloneSim = pathname === "/simulator";
 
   return (
-    <header className="frosted-nav sticky top-0 z-50 border-b border-[#E5E7EB]/80">
+    <header className="sticky top-0 z-50 border-b border-[#E5E7EB] bg-[#FAFAFA]">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
         <Link
           href="/"
           className="tactile-btn inline-flex items-center rounded-xl py-1 text-[#0F172A]"
         >
-          <AuraGuardWordmark heightClass="h-9" />
+          <AuraGuardWordmark heightClass="h-[30px]" textClassName="text-[20px]" />
         </Link>
 
         <nav
@@ -28,6 +28,12 @@ export function Navbar() {
             className="rounded-md px-1 py-0.5 transition-colors duration-140 hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0EA5E9]"
           >
             Live Simulator
+          </a>
+          <a
+            href="/#agent-network"
+            className="rounded-md px-1 py-0.5 transition-colors duration-140 hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0EA5E9]"
+          >
+            Agents
           </a>
           <a
             href="/#crisis-gap"
@@ -47,17 +53,11 @@ export function Navbar() {
           >
             Hardware
           </a>
-          <a
-            href="/#agent-network"
-            className="rounded-md px-1 py-0.5 transition-colors duration-140 hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0EA5E9]"
-          >
-            Agents
-          </a>
         </nav>
 
         <a
           href={isStandaloneSim ? "/" : "#live-simulator"}
-          className="tactile-btn inline-flex items-center gap-1.5 rounded-full bg-[#0F172A] px-4 py-2 text-[13px] font-medium text-white shadow-[0_1px_2px_rgba(15,23,42,0.12)] hover:bg-[#1E293B]"
+          className="tactile-btn inline-flex items-center gap-2 rounded-full bg-[#0F172A] px-4 py-2 text-[13px] font-medium text-white shadow-[0_1px_2px_rgba(15,23,42,0.12)] hover:bg-[#1E293B]"
         >
           {isStandaloneSim ? (
             <>
@@ -66,8 +66,9 @@ export function Navbar() {
             </>
           ) : (
             <>
-              <span>Try 3D Watch</span>
-              <ArrowDownRight className="h-3.5 w-3.5" />
+              <span className="h-2 w-2 rounded-full bg-[#0EA5E9]" />
+              <span>Launch Live Demo</span>
+              <Play className="h-3 w-3 fill-current text-white/90" />
             </>
           )}
         </a>

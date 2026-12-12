@@ -7,7 +7,6 @@ import {
   Brain,
   CheckCircle2,
   Cpu,
-  Database,
   Eye,
   Layers,
   Lock,
@@ -30,6 +29,7 @@ import {
   UNVERIFIED_ZONE_COORDS,
 } from "@/lib/scenarios";
 import { getSupabaseClient } from "@/lib/supabase";
+import { updateSimulatorSyncState } from "@/lib/simulatorSync";
 import type {
   IncidentAlert,
   MotionBridgePacket,
@@ -103,10 +103,11 @@ export function SimulatorWorkspace() {
   const [phoneOverride, setPhoneOverride] = useState<MotionBridgePacket | null>(
     null
   );
-  const [localDbReady, setLocalDbReady] = useState<boolean>(false);
-  const [supabaseReady, setSupabaseReady] = useState<boolean>(false);
-  const [deviceId, setDeviceId] = useState<string | null>(null);
   const [incidents, setIncidents] = useState<IncidentAlert[]>([]);
+
+  useEffect(() => {
+    updateSimulatorSyncState({ scenarioId, insideSafeZone, strapLocked });
+  }, [scenarioId, insideSafeZone, strapLocked]);
 
   const sessionId = useMemo(
     () => `AG-${Math.random().toString(36).slice(2, 7).toUpperCase()}`,
@@ -212,46 +213,36 @@ export function SimulatorWorkspace() {
           created_at: new Date().toISOString(),
         };
 
-        setIncidents((prev) => [alertRecord, ...prev].slice(0, 20));
-
-        if (supabaseReady) {
-          const client = getSupabaseClient();
-          if (client) {
-            void client.from("incident_alerts").insert({
-              device_id: deviceId,
-              event_type: alertRecord.event_type,
-              threat_score: alertRecord.threat_score,
-              lat: alertRecord.lat,
-              lng: alertRecord.lng,
-              zone_label: alertRecord.zone_label,
-              strap_locked_at_event: alertRecord.strap_locked_at_event,
-              audio_clip_duration_s: alertRecord.audio_clip_duration_s,
-              ai_summary: alertRecord.ai_summary,
-              triage_provider: alertRecord.triage_provider,
-            });
+        const resInc = await fetch("/api/incidents", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(alertRecord),
+        });
+        let persistedRecord = alertRecord;
+        if (resInc.ok) {
+          const savedJson = (await resInc.json()) as {
+            incident?: IncidentAlert | null;
+          };
+          if (savedJson.incident) {
+            persistedRecord = savedJson.incident;
           }
-        } else {
-          void fetch("/api/incidents", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(alertRecord),
-          });
         }
+
+        setIncidents((prev) =>
+          [
+            persistedRecord,
+            ...prev.filter((item) => item.id !== persistedRecord.id),
+          ].slice(0, 20)
+        );
         broadcastRef.current?.postMessage({
           type: "INCIDENT_ADDED",
-          incident: alertRecord,
+          incident: persistedRecord,
         });
       } catch {
-        // Ignore network interruption in demo
+        // Ignore network interruption silently
       }
     },
-    [
-      insideSafeZone,
-      strapLocked,
-      currentSample.tamperLoopIntact,
-      supabaseReady,
-      deviceId,
-    ]
+    [insideSafeZone, strapLocked, currentSample.tamperLoopIntact]
   );
 
   const activeCoords = useMemo(() => {
@@ -299,114 +290,51 @@ export function SimulatorWorkspace() {
 
   useEffect(() => {
     let active = true;
-    let cleanupSupabase: (() => void) | null = null;
+    let cleanupMotionChannel: (() => void) | null = null;
 
     void (async () => {
       try {
-        const statusRes = await fetch("/api/supabase-status", {
-          cache: "no-store",
-        });
-        const { ready } = (await statusRes.json()) as { ready: boolean };
-
-        if (ready && active) {
-          const client = getSupabaseClient();
-          if (client) {
-            const [{ data: devData }, { data: incData }] = await Promise.all([
-              client
-                .from("devices")
-                .select("id")
-                .eq("device_code", DEMO_DEVICE_CODE)
-                .maybeSingle(),
-              client
-                .from("incident_alerts")
-                .select("*")
-                .order("created_at", { ascending: false })
-                .limit(20),
-            ]);
-
-            if (devData && active) {
-              setDeviceId(devData.id);
-              // Initial normal_walk state always starts with clasp locked
-              setStrapLocked(true);
-              setSupabaseReady(true);
-              void client
-                .from("devices")
-                .update({ strap_locked: true, updated_at: new Date().toISOString() })
-                .eq("device_code", DEMO_DEVICE_CODE);
-            }
-            if (Array.isArray(incData) && active) {
-              setIncidents(incData as IncidentAlert[]);
-            }
-
-            const deviceChannel = client
-              .channel("devices-sync")
-              .on(
-                "postgres_changes",
-                {
-                  event: "UPDATE",
-                  schema: "public",
-                  table: "devices",
-                  filter: `device_code=eq.${DEMO_DEVICE_CODE}`,
-                },
-                (payload) => {
-                  const updated = payload.new as { strap_locked?: boolean };
-                  if (typeof updated.strap_locked === "boolean") {
-                    setStrapLocked(updated.strap_locked);
-                  }
-                }
-              )
-              .subscribe();
-
-            const motionChannel = client
-              .channel(`motion-bridge:${sessionId}`)
-              .on("broadcast", { event: "motion" }, ({ payload }) => {
-                const packet = payload as MotionBridgePacket;
-                setPhoneConnected(true);
-                setPhoneOverride(packet);
-                if (packet.twistDetected) {
-                  setScenarioId("silent_wrist_sos");
-                } else if (packet.shakeDetected) {
-                  setScenarioId("bad_touch_panic");
-                  setInsideSafeZone(false);
-                }
-                if (phoneTimeoutRef.current)
-                  clearTimeout(phoneTimeoutRef.current);
-                phoneTimeoutRef.current = setTimeout(() => {
-                  setPhoneOverride(null);
-                }, 2500);
-              })
-              .subscribe();
-
-            cleanupSupabase = () => {
-              void client.removeChannel(deviceChannel);
-              void client.removeChannel(motionChannel);
-            };
-            return;
-          }
-        }
-
-        const [devRes, incRes] = await Promise.all([
-          fetch("/api/device"),
-          fetch("/api/incidents"),
-        ]);
-        if (devRes.ok && active) {
-          await devRes.json();
-          // Initial normal_walk scenario always starts with clasp locked
-          setStrapLocked(true);
-          setLocalDbReady(true);
-        }
+        const incRes = await fetch("/api/incidents", { cache: "no-store" });
         if (incRes.ok && active) {
           const { incidents: saved } = (await incRes.json()) as {
-            incidents: IncidentAlert[];
+            incidents?: IncidentAlert[];
           };
-          if (Array.isArray(saved) && saved.length > 0) {
-            setIncidents(saved);
-          }
+          setIncidents(Array.isArray(saved) ? saved : []);
+        } else if (active) {
+          setIncidents([]);
         }
       } catch {
-        // Fallback to in-memory state
+        if (active) {
+          setIncidents([]);
+        }
       }
     })();
+
+    const client = getSupabaseClient();
+    if (client) {
+      const motionChannel = client
+        .channel(`motion-bridge:${sessionId}`)
+        .on("broadcast", { event: "motion" }, ({ payload }) => {
+          const packet = payload as MotionBridgePacket;
+          setPhoneConnected(true);
+          setPhoneOverride(packet);
+          if (packet.twistDetected) {
+            setScenarioId("silent_wrist_sos");
+          } else if (packet.shakeDetected) {
+            setScenarioId("bad_touch_panic");
+            setInsideSafeZone(false);
+          }
+          if (phoneTimeoutRef.current) clearTimeout(phoneTimeoutRef.current);
+          phoneTimeoutRef.current = setTimeout(() => {
+            setPhoneOverride(null);
+          }, 2500);
+        })
+        .subscribe();
+
+      cleanupMotionChannel = () => {
+        void client.removeChannel(motionChannel);
+      };
+    }
 
     if (typeof BroadcastChannel !== "undefined") {
       const bc = new BroadcastChannel("auraguard-local-sync");
@@ -428,15 +356,13 @@ export function SimulatorWorkspace() {
 
     return () => {
       active = false;
-      cleanupSupabase?.();
+      cleanupMotionChannel?.();
       broadcastRef.current?.close();
       broadcastRef.current = null;
     };
   }, [sessionId]);
 
   useEffect(() => {
-    if (!phoneModalOpen && !phoneConnected) return;
-
     const timer = setInterval(() => {
       void (async () => {
         try {
@@ -475,24 +401,11 @@ export function SimulatorWorkspace() {
     setInsideSafeZone(meta.defaultInsideSafeZone);
     setStrapLocked(meta.defaultStrapLocked);
 
-    if (supabaseReady) {
-      const client = getSupabaseClient();
-      if (client) {
-        void client
-          .from("devices")
-          .update({
-            strap_locked: meta.defaultStrapLocked,
-            updated_at: new Date().toISOString(),
-          })
-          .eq("device_code", DEMO_DEVICE_CODE);
-      }
-    } else {
-      void fetch("/api/device", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ strap_locked: meta.defaultStrapLocked }),
-      });
-    }
+    void fetch("/api/device", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ strap_locked: meta.defaultStrapLocked }),
+    });
   };
 
   const handleToggleStrapLock = async () => {
@@ -502,20 +415,6 @@ export function SimulatorWorkspace() {
       type: "STRAP_LOCK",
       strapLocked: nextLocked,
     });
-
-    if (supabaseReady) {
-      const client = getSupabaseClient();
-      if (client) {
-        await client
-          .from("devices")
-          .update({
-            strap_locked: nextLocked,
-            updated_at: new Date().toISOString(),
-          })
-          .eq("device_code", DEMO_DEVICE_CODE);
-        return;
-      }
-    }
 
     void fetch("/api/device", {
       method: "PATCH",
@@ -527,26 +426,11 @@ export function SimulatorWorkspace() {
   const handleClearIncidents = async () => {
     setIncidents([]);
     broadcastRef.current?.postMessage({ type: "INCIDENTS_CLEARED" });
-    if (supabaseReady && deviceId) {
-      const client = getSupabaseClient();
-      if (client) {
-        await client
-          .from("incident_alerts")
-          .delete()
-          .eq("device_id", deviceId);
-        return;
-      }
-    }
-    void fetch("/api/incidents", { method: "DELETE" });
+    await fetch("/api/incidents", { method: "DELETE" });
   };
 
   const isCritical = assessment.threatLevel === "CRITICAL";
   const isTampered = !currentSample.tamperLoopIntact;
-  const persistenceLabel = supabaseReady
-    ? "Synced with Supabase"
-    : localDbReady
-      ? "Saved on this device (demo)"
-      : "Saved on this device (demo)";
   const radioMode = assessment.supercapActive
     ? "Supercap emergency burst (LTE-M)"
     : isCritical
@@ -576,11 +460,6 @@ export function SimulatorWorkspace() {
               }`}
             />
             <span>{radioMode}</span>
-          </span>
-
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 py-1.5 text-[12px] font-medium text-[#475569]">
-            <Database className="h-3.5 w-3.5 text-[#10B981]" />
-            <span>{persistenceLabel}</span>
           </span>
 
           <button
@@ -959,21 +838,16 @@ export function SimulatorWorkspace() {
               <p className="text-[12px] font-semibold text-[#64748B]">
                 Parent alert log
               </p>
-              <div className="flex items-center gap-3">
-                <span className="text-[11px] text-[#64748B]">
-                  {persistenceLabel}
-                </span>
-                {incidents.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={handleClearIncidents}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#64748B] hover:text-[#EF4444]"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                    <span>Clear</span>
-                  </button>
-                )}
-              </div>
+              {incidents.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleClearIncidents}
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#64748B] hover:text-[#EF4444]"
+                >
+                  <Trash2 className="h-3 w-3" />
+                  <span>Clear</span>
+                </button>
+              )}
             </div>
 
             <div className="mt-2.5 max-h-[200px] space-y-2.5 overflow-y-auto pr-1">

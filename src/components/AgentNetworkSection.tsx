@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Activity,
   Brain,
@@ -19,6 +19,10 @@ import {
   type OtariGatewayConfig,
 } from "@/lib/agentRuntime";
 import { SCENARIOS } from "@/lib/scenarios";
+import {
+  getSimulatorSyncState,
+  subscribeSimulatorSyncState,
+} from "@/lib/simulatorSync";
 import type { ScenarioId } from "@/lib/types";
 
 const AGENT_ICONS = {
@@ -29,7 +33,16 @@ const AGENT_ICONS = {
 } as const;
 
 export function AgentNetworkSection() {
-  const [scenarioId, setScenarioId] = useState<ScenarioId>("bad_touch_panic");
+  const initialSync = getSimulatorSyncState();
+  const [scenarioId, setScenarioId] = useState<ScenarioId>(
+    initialSync.scenarioId
+  );
+  const [insideSafeZone, setInsideSafeZone] = useState<boolean>(
+    initialSync.insideSafeZone
+  );
+  const [strapLocked, setStrapLocked] = useState<boolean>(
+    initialSync.strapLocked
+  );
   const [running, setRunning] = useState(false);
   const [runResult, setRunResult] = useState<NetworkRunResult | null>(null);
   const [expandedAgent, setExpandedAgent] = useState<string | null>(null);
@@ -41,12 +54,30 @@ export function AgentNetworkSection() {
     model: "gpt-4o-mini",
   });
 
+  useEffect(() => {
+    return subscribeSimulatorSyncState((next) => {
+      setScenarioId(next.scenarioId);
+      setInsideSafeZone(next.insideSafeZone);
+      setStrapLocked(next.strapLocked);
+      setRunResult(null);
+    });
+  }, []);
+
+  const handleSelectAgentScenario = (id: ScenarioId) => {
+    const meta = SCENARIOS.find((s) => s.id === id) ?? SCENARIOS[0];
+    setScenarioId(meta.id);
+    setInsideSafeZone(meta.defaultInsideSafeZone);
+    setStrapLocked(meta.defaultStrapLocked);
+    setRunResult(null);
+  };
+
   const handleRunNetwork = async () => {
     setRunning(true);
     try {
       const res = await executeAgentNetworkInBrowser({
         scenarioId,
-        strapLocked: true,
+        insideSafeZone,
+        strapLocked,
         otariConfig,
       });
       setRunResult(res);
@@ -190,7 +221,7 @@ export function AgentNetworkSection() {
                   <button
                     key={sc.id}
                     type="button"
-                    onClick={() => setScenarioId(sc.id)}
+                    onClick={() => handleSelectAgentScenario(sc.id)}
                     className={`tactile-btn rounded-full border px-3.5 py-1.5 text-[12px] font-medium ${
                       selected
                         ? "border-[#0F172A] bg-[#0F172A] text-white"
