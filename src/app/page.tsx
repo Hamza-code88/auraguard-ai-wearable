@@ -284,15 +284,44 @@ export default function HomePage() {
           className="border-t border-[#E5E7EB] bg-white py-20 sm:py-24"
         >
           <div className="mx-auto max-w-6xl px-6">
-            <div className="max-w-2xl">
-              <h2 className="text-[30px] leading-[1.12] font-semibold tracking-[-0.025em] text-[#0F172A] sm:text-[38px]">
-                The watch keeps raw body data on the wrist
-              </h2>
-              <p className="mt-4 max-w-prose text-[16px] leading-[1.6] text-[#475569]">
-                A safety watch should not listen to a child all day or upload
-                every heartbeat. The trained model scores sensors locally and
-                sends an alert only when danger appears.
-              </p>
+            <div className="grid grid-cols-1 items-end gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+              <div>
+                <h2 className="text-[30px] leading-[1.12] font-semibold tracking-[-0.025em] text-[#0F172A] sm:text-[38px]">
+                  The watch keeps raw body data on the wrist
+                </h2>
+                <p className="mt-4 max-w-prose text-[16px] leading-[1.6] text-[#475569]">
+                  A safety watch should not listen to a child all day or upload
+                  every heartbeat. The trained model scores sensors locally and
+                  sends an alert only when danger appears.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3 rounded-[20px] border border-[#E5E7EB] bg-[#FAFAFA] p-4">
+                <div>
+                  <p className="font-mono text-[14px] font-semibold text-[#0F172A]">
+                    On wrist
+                  </p>
+                  <p className="mt-0.5 text-[12px] text-[#64748B]">
+                    Raw pulse &amp; sweat
+                  </p>
+                </div>
+                <div>
+                  <p className="font-mono text-[14px] font-semibold text-[#0F172A]">
+                    Score 56+
+                  </p>
+                  <p className="mt-0.5 text-[12px] text-[#64748B]">
+                    Alert leaves watch
+                  </p>
+                </div>
+                <div>
+                  <p className="font-mono text-[14px] font-semibold text-[#0F172A]">
+                    Score 80+
+                  </p>
+                  <p className="mt-0.5 text-[12px] text-[#64748B]">
+                    10s audio clip only
+                  </p>
+                </div>
+              </div>
             </div>
 
             <div className="mt-10 divide-y divide-[#E5E7EB] overflow-hidden rounded-[24px] border border-[#E5E7EB] bg-[#FAFAFA] md:grid md:grid-cols-4 md:divide-x md:divide-y-0">

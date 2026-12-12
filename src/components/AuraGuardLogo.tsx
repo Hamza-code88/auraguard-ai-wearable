@@ -1,7 +1,7 @@
 import { APP_NAME } from "@/lib/config";
 
 export function AuraGuardWatchMark({
-  className = "h-8 w-8",
+  className = "h-10 w-10",
 }: {
   className?: string;
 }) {
@@ -14,19 +14,19 @@ export function AuraGuardWatchMark({
     >
       {/* Top & bottom sky-blue watch strap tabs */}
       <path
-        d="M22.5 5.5C23.1 4.1 24.4 3.5 26.2 3.5H37.8C39.6 3.5 40.9 4.1 41.5 5.5L44 14H20L22.5 5.5Z"
+        d="M21 5.5C21.6 4.1 23 3.5 25 3.5H39C41 3.5 42.4 4.1 43 5.5L46 13H18L21 5.5Z"
         fill="#2DB7F5"
       />
       <path
-        d="M20 50H44L41.5 58.5C40.9 59.9 39.6 60.5 37.8 60.5H26.2C24.4 60.5 23.1 59.9 22.5 58.5L20 50Z"
+        d="M18 51H46L43 58.5C42.4 59.9 41 60.5 39 60.5H25C23 60.5 21.6 59.9 21 58.5L18 51Z"
         fill="#2DB7F5"
       />
 
-      {/* Watch-frame G outline */}
+      {/* Enlarged, bold Watch-frame G outline matching wordmark cap weight */}
       <path
-        d="M47 24.2V21C47 17.4 44.1 14.5 40.5 14.5H23.5C19.9 14.5 17 17.4 17 21V43C17 46.6 19.9 49.5 23.5 49.5H40.5C44.1 49.5 47 46.6 47 43V32.5H38"
+        d="M52 22.8V20.5C52 16.4 48.6 13 44.5 13H19.5C15.4 13 12 16.4 12 20.5V43.5C12 47.6 15.4 51 19.5 51H44.5C48.6 51 52 47.6 52 43.5V32.5H35.5"
         stroke="#0E172A"
-        strokeWidth="4.8"
+        strokeWidth="6.4"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -58,7 +58,7 @@ export function AuraGuardWatchMark({
 }
 
 export function AuraGuardWordmark({
-  heightClass = "h-9",
+  heightClass = "h-10",
 }: {
   heightClass?: string;
 }) {
@@ -68,7 +68,7 @@ export function AuraGuardWordmark({
     return (
       <span className="inline-flex items-center gap-2">
         <AuraGuardWatchMark className={heightClass} />
-        <span className="text-[16px] font-bold tracking-[-0.02em] text-[#0E172A] uppercase">
+        <span className="text-[17px] font-bold tracking-[-0.02em] text-[#0E172A] uppercase">
           {APP_NAME}
         </span>
       </span>
@@ -80,11 +80,11 @@ export function AuraGuardWordmark({
       className="inline-flex items-center select-none"
       aria-label={APP_NAME}
     >
-      <span className="text-[17px] leading-none font-extrabold tracking-[0.04em] text-[#0E172A]">
+      <span className="text-[19px] leading-none font-extrabold tracking-[0.02em] text-[#0E172A]">
         AURA
       </span>
-      <AuraGuardWatchMark className={`${heightClass} -mx-0.5 w-auto`} />
-      <span className="text-[17px] leading-none font-extrabold tracking-[0.04em] text-[#0E172A]">
+      <AuraGuardWatchMark className={`${heightClass} -mx-[1px] w-auto`} />
+      <span className="text-[19px] leading-none font-extrabold tracking-[0.02em] text-[#0E172A]">
         UARD
       </span>
     </span>

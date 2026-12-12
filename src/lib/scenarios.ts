@@ -1,11 +1,17 @@
-import type { BiometricSample, ScenarioId } from "./types";
+import { evaluateThreat } from "./threatEngine.ts";
+import type { BiometricSample, ScenarioId, ThreatAssessment } from "./types.ts";
 
 export interface ScenarioDefinition {
   id: ScenarioId;
   label: string;
   shortTag: string;
+  badgeText: string;
+  verdict: string;
   description: string;
   defaultInsideSafeZone: boolean;
+  defaultStrapLocked: boolean;
+  defaultTamperIntact: boolean;
+  defaultSkinContact: boolean;
   coords: { lat: number; lng: number; zoneLabel: string };
 }
 
@@ -27,8 +33,14 @@ export const SCENARIOS: ScenarioDefinition[] = [
     id: "normal_walk",
     label: "Normal Walk",
     shortTag: "Baseline",
-    description: "Calm walk inside School Safe Zone. Steady HRV and low GSR.",
+    badgeText: "Safe",
+    verdict: "Calm, everyday activity",
+    description:
+      "Heart beat timing and skin sweat stay steady inside the School Safe Zone. Nothing leaves the watch.",
     defaultInsideSafeZone: true,
+    defaultStrapLocked: true,
+    defaultTamperIntact: true,
+    defaultSkinContact: true,
     coords: {
       lat: 24.8608,
       lng: 67.0012,
@@ -39,40 +51,60 @@ export const SCENARIOS: ScenarioDefinition[] = [
     id: "park_running",
     label: "Park Running",
     shortTag: "False-Alarm Test",
+    badgeText: "Safe (Play ignored)",
+    verdict: "Active play, so no alert fires",
     description:
-      "High HR (138 BPM) + gradual thermal sweat + rhythmic cadence. AI suppresses false alarm.",
+      "Heart rate is high and sweat rises slowly, matching a steady running pace. The watch ignores this to prevent false alarms.",
     defaultInsideSafeZone: true,
+    defaultStrapLocked: true,
+    defaultTamperIntact: true,
+    defaultSkinContact: true,
     coords: {
       lat: 24.8611,
       lng: 67.0016,
-      zoneLabel: "School Playground Safe Zone",
+      zoneLabel: "Park Safe Zone",
     },
   },
   {
     id: "bad_touch_panic",
     label: "Bad Touch / Panic",
     shortTag: "Critical AI",
+    badgeText: "Danger alert",
+    verdict: "Sudden panic signs spotted",
     description:
-      "Sudden HRV plunge + steep GSR micro-sweat spike + wrist grab followed by tonic freeze.",
+      "Beat spacing drops fast and cold sweat spikes during a wrist pull outside the Safe Zone. The clasp stays locked and an alert goes to the parent.",
     defaultInsideSafeZone: false,
+    defaultStrapLocked: true,
+    defaultTamperIntact: true,
+    defaultSkinContact: true,
     coords: UNVERIFIED_ZONE_COORDS,
   },
   {
     id: "silent_wrist_sos",
-    label: "Silent 3× Wrist SOS",
+    label: "Silent 3x Wrist SOS",
     shortTag: "Conscious SOS",
+    badgeText: "Danger alert",
+    verdict: "Silent 3x wrist-twist SOS",
     description:
-      "Child executes rapid 3x wrist-twist gesture to trigger a silent critical alert.",
+      "Child executes a rapid 3x wrist-twist gesture to trigger a silent critical alert while the clasp stays locked.",
     defaultInsideSafeZone: false,
+    defaultStrapLocked: true,
+    defaultTamperIntact: true,
+    defaultSkinContact: true,
     coords: UNVERIFIED_ZONE_COORDS,
   },
   {
     id: "strap_cut_tamper",
     label: "Strap Cut Tamper",
     shortTag: "Anti-Tamper",
+    badgeText: "Tamper alert",
+    verdict: "Strap wire cut, emergency burst sent",
     description:
       "Conductive strap wire severed; backup supercapacitor fires emergency burst packet.",
     defaultInsideSafeZone: false,
+    defaultStrapLocked: false,
+    defaultTamperIntact: false,
+    defaultSkinContact: false,
     coords: UNVERIFIED_ZONE_COORDS,
   },
 ];
@@ -100,9 +132,9 @@ export function generateScenarioSample(
     case "park_running":
       sample = {
         timestamp: Date.now(),
-        bpm: Math.round(136 + Math.sin(tick * 0.4) * 5),
+        bpm: Math.round(136 + Math.sin(tick * 0.4) * 4),
         hrvMs: Math.round(48 + Math.cos(tick * 0.3) * 3),
-        gsrUs: Number((5.2 + Math.sin(tick * 0.15) * 0.4).toFixed(2)),
+        gsrUs: Number((5.2 + Math.sin(tick * 0.15) * 0.3).toFixed(2)),
         gsrSlopePerSec: 0.25,
         imuAccelG: Number((1.85 + Math.abs(Math.sin(tick * 1.6)) * 1.1).toFixed(2)),
         imuGyroDegPerSec: Math.round(145 + Math.sin(tick * 1.6) * 65),
@@ -122,7 +154,7 @@ export function generateScenarioSample(
         timestamp: Date.now(),
         bpm: Math.round(154 + jitter * 4),
         hrvMs: Math.round(16 + Math.abs(jitter) * 2),
-        gsrUs: Number((14.9 + Math.abs(Math.sin(tick * 0.5)) * 1.6).toFixed(2)),
+        gsrUs: Number((14.9 + Math.abs(Math.sin(tick * 0.5)) * 1.4).toFixed(2)),
         gsrSlopePerSec: 2.85,
         imuAccelG: inFreezePhase
           ? Number((0.99 + jitter * 0.02).toFixed(2))
@@ -181,12 +213,12 @@ export function generateScenarioSample(
     default:
       sample = {
         timestamp: Date.now(),
-        bpm: Math.round(84 + Math.sin(tick * 0.3) * 3),
-        hrvMs: Math.round(64 + Math.cos(tick * 0.25) * 3),
-        gsrUs: Number((2.1 + Math.sin(tick * 0.2) * 0.15).toFixed(2)),
+        bpm: Math.round(84 + Math.sin(tick * 0.3) * 2),
+        hrvMs: Math.round(64 + Math.cos(tick * 0.25) * 2),
+        gsrUs: Number((2.1 + Math.sin(tick * 0.2) * 0.1).toFixed(2)),
         gsrSlopePerSec: 0.04,
-        imuAccelG: Number((1.05 + Math.abs(Math.sin(tick * 0.8)) * 0.18).toFixed(2)),
-        imuGyroDegPerSec: Math.round(24 + Math.sin(tick * 0.8) * 12),
+        imuAccelG: Number((1.05 + Math.abs(Math.sin(tick * 0.8)) * 0.15).toFixed(2)),
+        imuGyroDegPerSec: Math.round(24 + Math.sin(tick * 0.8) * 10),
         imuPeriodicityScore: 0.72,
         imuJerkScore: 0.05,
         imuFreezeScore: 0.02,
@@ -198,7 +230,6 @@ export function generateScenarioSample(
       break;
   }
 
-  // Optional live Smartphone QR DeviceMotion override
   if (phoneMotionOverride) {
     sample.imuAccelG = Number(phoneMotionOverride.accelG.toFixed(2));
     sample.imuGyroDegPerSec = Math.round(phoneMotionOverride.gyroDegPerSec);
@@ -217,4 +248,23 @@ export function generateScenarioSample(
   }
 
   return sample;
+}
+
+/**
+ * Single source of truth used by BOTH the Hero preview card and the Simulator
+ * so threat scores, vitals, and clasp lock status can never drift apart.
+ */
+export function getCanonicalScenarioSnapshot(scenarioId: ScenarioId): {
+  scenario: ScenarioDefinition;
+  sample: BiometricSample;
+  assessment: ThreatAssessment;
+} {
+  const scenario = SCENARIOS.find((s) => s.id === scenarioId) ?? SCENARIOS[0];
+  const sample = generateScenarioSample(
+    scenario.id,
+    0,
+    scenario.defaultInsideSafeZone
+  );
+  const assessment = evaluateThreat(sample);
+  return { scenario, sample, assessment };
 }

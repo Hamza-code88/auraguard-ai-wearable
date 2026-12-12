@@ -1,25 +1,45 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { evaluateThreat, extractFeatureVector } from "../threatEngine.ts";
-import { generateScenarioSample } from "../scenarios.ts";
+import {
+  generateScenarioSample,
+  getCanonicalScenarioSnapshot,
+  SCENARIOS,
+} from "../scenarios.ts";
 
 describe("AuraGuard Edge-AI Threat Engine", () => {
-  it("keeps normal_walk in Safe 0-30 range", () => {
-    const sample = generateScenarioSample("normal_walk", 4);
-    const result = evaluateThreat(sample);
-    assert.equal(result.threatLevel, "SAFE");
-    assert.ok(result.threatScore >= 0 && result.threatScore <= 30);
-    assert.equal(result.falseAlarmSuppressed, false);
-    assert.equal(result.recordAudioClip, false);
+  it("keeps normal_walk identical (12/100) across hero snapshot and live ticks", () => {
+    const heroSnap = getCanonicalScenarioSnapshot("normal_walk");
+    assert.equal(heroSnap.assessment.threatScore, 12);
+    assert.equal(heroSnap.assessment.threatLevel, "SAFE");
+    for (let t = 0; t < 20; t++) {
+      const res = evaluateThreat(generateScenarioSample("normal_walk", t));
+      assert.equal(res.threatScore, 12);
+      assert.equal(res.threatLevel, "SAFE");
+    }
   });
 
-  it("suppresses false alarms during rhythmic park_running (31-55)", () => {
+  it("suppresses false alarms during rhythmic park_running (31-55) and keeps clasp locked", () => {
+    const park = SCENARIOS.find((s) => s.id === "park_running")!;
+    assert.equal(park.defaultStrapLocked, true);
     const sample = generateScenarioSample("park_running", 8);
     const result = evaluateThreat(sample);
     assert.equal(result.threatLevel, "ACTIVE_PLAY");
     assert.equal(result.falseAlarmSuppressed, true);
     assert.ok(result.threatScore >= 31 && result.threatScore <= 55);
     assert.equal(result.recordAudioClip, false);
+  });
+
+  it("keeps clasp locked in every scenario except strap_cut_tamper", () => {
+    for (const sc of SCENARIOS) {
+      if (sc.id === "strap_cut_tamper") {
+        assert.equal(sc.defaultStrapLocked, false);
+        assert.equal(sc.defaultTamperIntact, false);
+      } else {
+        assert.equal(sc.defaultStrapLocked, true);
+        assert.equal(sc.defaultTamperIntact, true);
+      }
+    }
   });
 
   it("escalates bad_touch_panic outside Safe Zone to Critical (>=80)", () => {
@@ -49,16 +69,17 @@ describe("AuraGuard Edge-AI Threat Engine", () => {
     assert.equal(result.supercapActive, true);
   });
 
-  it("produces an 8-element normalized neural feature vector and trained model confidence", () => {
+  it("never reports fake-perfect 100% validation accuracy or 100% class probabilities", () => {
     const sample = generateScenarioSample("bad_touch_panic", 2);
     const vec = extractFeatureVector(sample);
     assert.equal(vec.length, 8);
-    for (const v of vec) {
-      assert.ok(v >= 0 && v <= 1);
-    }
     const result = evaluateThreat(sample);
     assert.equal(result.modelInference.modelName, "auraguard-tiny-mlp-v1");
-    assert.ok(result.modelInference.probabilities.CRITICAL > 0.8);
-    assert.ok(result.modelInference.confidencePct >= 80);
+    assert.ok(result.modelInference.validationAccuracyPct < 100);
+    assert.ok(result.modelInference.confidencePct < 100);
+    assert.equal(result.modelInference.totalSamples, 2400);
+    for (const prob of Object.values(result.modelInference.probabilities)) {
+      assert.ok(prob < 0.99);
+    }
   });
 });

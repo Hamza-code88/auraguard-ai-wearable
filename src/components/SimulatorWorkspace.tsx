@@ -31,7 +31,6 @@ import {
 } from "@/lib/scenarios";
 import { getSupabaseClient } from "@/lib/supabase";
 import type {
-  DeviceState,
   IncidentAlert,
   MotionBridgePacket,
   ScenarioId,
@@ -315,7 +314,7 @@ export function SimulatorWorkspace() {
             const [{ data: devData }, { data: incData }] = await Promise.all([
               client
                 .from("devices")
-                .select("id, strap_locked")
+                .select("id")
                 .eq("device_code", DEMO_DEVICE_CODE)
                 .maybeSingle(),
               client
@@ -327,8 +326,13 @@ export function SimulatorWorkspace() {
 
             if (devData && active) {
               setDeviceId(devData.id);
-              setStrapLocked(Boolean(devData.strap_locked));
+              // Initial normal_walk state always starts with clasp locked
+              setStrapLocked(true);
               setSupabaseReady(true);
+              void client
+                .from("devices")
+                .update({ strap_locked: true, updated_at: new Date().toISOString() })
+                .eq("device_code", DEMO_DEVICE_CODE);
             }
             if (Array.isArray(incData) && active) {
               setIncidents(incData as IncidentAlert[]);
@@ -386,8 +390,9 @@ export function SimulatorWorkspace() {
           fetch("/api/incidents"),
         ]);
         if (devRes.ok && active) {
-          const { device } = (await devRes.json()) as { device: DeviceState };
-          setStrapLocked(Boolean(device.strap_locked));
+          await devRes.json();
+          // Initial normal_walk scenario always starts with clasp locked
+          setStrapLocked(true);
           setLocalDbReady(true);
         }
         if (incRes.ok && active) {
@@ -464,11 +469,29 @@ export function SimulatorWorkspace() {
   }, [phoneModalOpen, phoneConnected, sessionId]);
 
   const handleSelectScenario = (id: ScenarioId) => {
+    const meta = SCENARIOS.find((s) => s.id === id) ?? SCENARIOS[0];
     setPhoneOverride(null);
-    setScenarioId(id);
-    const meta = SCENARIOS.find((s) => s.id === id);
-    if (meta) {
-      setInsideSafeZone(meta.defaultInsideSafeZone);
+    setScenarioId(meta.id);
+    setInsideSafeZone(meta.defaultInsideSafeZone);
+    setStrapLocked(meta.defaultStrapLocked);
+
+    if (supabaseReady) {
+      const client = getSupabaseClient();
+      if (client) {
+        void client
+          .from("devices")
+          .update({
+            strap_locked: meta.defaultStrapLocked,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("device_code", DEMO_DEVICE_CODE);
+      }
+    } else {
+      void fetch("/api/device", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ strap_locked: meta.defaultStrapLocked }),
+      });
     }
   };
 
@@ -518,6 +541,12 @@ export function SimulatorWorkspace() {
   };
 
   const isCritical = assessment.threatLevel === "CRITICAL";
+  const isTampered = !currentSample.tamperLoopIntact;
+  const persistenceLabel = supabaseReady
+    ? "Synced with Supabase"
+    : localDbReady
+      ? "Saved on this device (demo)"
+      : "Saved on this device (demo)";
   const radioMode = assessment.supercapActive
     ? "Supercap emergency burst (LTE-M)"
     : isCritical
@@ -551,13 +580,7 @@ export function SimulatorWorkspace() {
 
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 py-1.5 text-[12px] font-medium text-[#475569]">
             <Database className="h-3.5 w-3.5 text-[#10B981]" />
-            <span>
-              {supabaseReady
-                ? "Synced live"
-                : localDbReady
-                  ? "Saved locally"
-                  : "Connecting..."}
-            </span>
+            <span>{persistenceLabel}</span>
           </span>
 
           <button
@@ -712,11 +735,12 @@ export function SimulatorWorkspace() {
               </div>
               <span className="font-mono tabular-nums text-[11px] text-[#64748B]">
                 {assessment.modelInference.modelName} (
-                {assessment.modelInference.validationAccuracyPct}% val acc)
+                {assessment.modelInference.validationAccuracyPct}% val acc · n=
+                {assessment.modelInference.totalSamples})
               </span>
             </div>
 
-            <div className="mt-3 grid grid-cols-4 gap-2 text-[11px]">
+            <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
               {(
                 [
                   ["Safe", assessment.modelInference.probabilities.SAFE],
@@ -725,7 +749,7 @@ export function SimulatorWorkspace() {
                   ["Danger", assessment.modelInference.probabilities.CRITICAL],
                 ] as const
               ).map(([label, prob]) => {
-                const pct = Math.round(prob * 100);
+                const pct = Math.min(98, Math.max(1, Math.round(prob * 100)));
                 const isDanger = label === "Danger";
                 return (
                   <div
@@ -796,35 +820,51 @@ export function SimulatorWorkspace() {
           />
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="flex items-center justify-between rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] p-4">
+            <div
+              className={`flex items-center justify-between rounded-2xl border p-4 ${
+                isTampered
+                  ? "border-[#EF4444]/40 bg-[#EF4444]/5"
+                  : "border-[#E5E7EB] bg-[#FAFAFA]"
+              }`}
+            >
               <div>
                 <p className="text-[12px] font-medium text-[#64748B]">
                   Wrist clasp
                 </p>
-                <p className="mt-1 text-[15px] font-semibold text-[#0F172A]">
-                  {strapLocked ? "Locked by parent" : "Unlocked"}
+                <p
+                  className={`mt-1 text-[15px] font-semibold ${
+                    isTampered ? "text-[#EF4444]" : "text-[#0F172A]"
+                  }`}
+                >
+                  {isTampered
+                    ? "Tamper alert (Strap cut)"
+                    : strapLocked
+                      ? "Locked by parent"
+                      : "Unlocked"}
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={handleToggleStrapLock}
-                className={`tactile-btn inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[12px] font-medium text-white ${
-                  strapLocked ? "bg-[#0F172A]" : "bg-[#10B981]"
-                }`}
-              >
-                {strapLocked ? (
-                  <>
-                    <Unlock className="h-3.5 w-3.5" />
-                    <span>Unlock</span>
-                  </>
-                ) : (
-                  <>
-                    <Lock className="h-3.5 w-3.5" />
-                    <span>Lock</span>
-                  </>
-                )}
-              </button>
+              {!isTampered && (
+                <button
+                  type="button"
+                  onClick={handleToggleStrapLock}
+                  className={`tactile-btn inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[12px] font-medium text-white ${
+                    strapLocked ? "bg-[#0F172A]" : "bg-[#10B981]"
+                  }`}
+                >
+                  {strapLocked ? (
+                    <>
+                      <Unlock className="h-3.5 w-3.5" />
+                      <span>Unlock</span>
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="h-3.5 w-3.5" />
+                      <span>Lock</span>
+                    </>
+                  )}
+                </button>
+              )}
             </div>
 
             <div className="rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] p-4">
@@ -909,6 +949,9 @@ export function SimulatorWorkspace() {
               insideSafeZone={insideSafeZone}
               isCritical={isCritical}
             />
+            <p className="mt-1.5 text-[11px] text-[#64748B]">
+              Demo location: Karachi
+            </p>
           </div>
 
           <div>
@@ -918,9 +961,7 @@ export function SimulatorWorkspace() {
               </p>
               <div className="flex items-center gap-3">
                 <span className="text-[11px] text-[#64748B]">
-                  {supabaseReady
-                    ? "Synced with Supabase"
-                    : "Saved on this computer"}
+                  {persistenceLabel}
                 </span>
                 {incidents.length > 0 && (
                   <button

@@ -15,8 +15,9 @@ export interface AuraWatch3DProps {
   tamperIntact: boolean;
   exploded: boolean;
   bandOpen: boolean;
-  selectedPart: string | null;
+  selectedPart?: string | null;
   onSelectPart?: (part: string | null) => void;
+  compact?: boolean;
 }
 
 /** Smooth squircle path */
@@ -36,7 +37,7 @@ function createSquircleShape(w: number, h: number, r: number): THREE.Shape {
   return shape;
 }
 
-/** Hollow squircle frame (for Exploded View mid-chassis) */
+/** Hollow squircle frame */
 function createHollowSquircleShape(
   outerW: number,
   outerH: number,
@@ -82,19 +83,14 @@ function createRoundedPlaneGeometry(
   return geo;
 }
 
-/**
- * Molded straight upper strap (with flared watch lug, tapered shaft,
- * widened keeper collar with real punched oval slot, and rounded tip).
- */
+/** Molded straight upper strap */
 function createStraightTopStrapGeometry(): THREE.ExtrudeGeometry {
   const shape = new THREE.Shape();
   shape.moveTo(-0.54, 0.86);
   shape.bezierCurveTo(-0.46, 1.15, -0.37, 1.32, -0.37, 1.55);
   shape.lineTo(-0.37, 2.02);
-  // Subtle flare around tuck-in slot
   shape.bezierCurveTo(-0.37, 2.15, -0.45, 2.22, -0.45, 2.34);
   shape.bezierCurveTo(-0.45, 2.46, -0.39, 2.54, -0.39, 2.68);
-  // Rounded top tip
   shape.bezierCurveTo(-0.39, 2.88, -0.22, 2.94, 0, 2.94);
   shape.bezierCurveTo(0.22, 2.94, 0.39, 2.88, 0.39, 2.68);
   shape.bezierCurveTo(0.39, 2.54, 0.45, 2.46, 0.45, 2.34);
@@ -103,7 +99,6 @@ function createStraightTopStrapGeometry(): THREE.ExtrudeGeometry {
   shape.bezierCurveTo(0.37, 1.32, 0.46, 1.15, 0.54, 0.86);
   shape.closePath();
 
-  // Real oval tuck-in loop slot cutout (matching Front/Underside/Exploded reference)
   const slot = new THREE.Path();
   const sw = 0.25;
   const sh = 0.08;
@@ -128,9 +123,7 @@ function createStraightTopStrapGeometry(): THREE.ExtrudeGeometry {
   return geo;
 }
 
-/**
- * Molded straight lower strap (with flared watch lug, straight shaft, and rounded tip).
- */
+/** Molded straight lower strap */
 function createStraightBottomStrapGeometry(): THREE.ExtrudeGeometry {
   const shape = new THREE.Shape();
   shape.moveTo(-0.54, -0.86);
@@ -153,10 +146,6 @@ function createStraightBottomStrapGeometry(): THREE.ExtrudeGeometry {
   return geo;
 }
 
-/**
- * Builds one curved silicone strap arm in the Y-Z plane with explicit X-axis width
- * and clean orientation so two straps overlap and lock onto each other cleanly.
- */
 function createCurvedStrapArmGeometry(
   points: THREE.Vector3[],
   segments: number,
@@ -218,17 +207,19 @@ function createCurvedStrapArmGeometry(
   return geo;
 }
 
-/** High-DPI rounded-squircle OLED display matching reference Front View */
+/** High-DPI rounded-squircle OLED display */
 function WatchScreenFace({
   bpm,
   threatScore,
   threatLevel,
   strapLocked,
+  tamperIntact,
 }: {
   bpm: number;
   threatScore: number;
   threatLevel: ThreatLevel;
   strapLocked: boolean;
+  tamperIntact: boolean;
 }) {
   const screenGeo = useMemo(
     () => createRoundedPlaneGeometry(1.48, 1.74, 0.34),
@@ -259,7 +250,7 @@ function WatchScreenFace({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const isCritical = threatLevel === "CRITICAL";
+    const isCritical = threatLevel === "CRITICAL" || !tamperIntact;
     const isPreAlert = threatLevel === "PRE_ALERT";
     const ringColor = isCritical
       ? "#EF4444"
@@ -279,7 +270,7 @@ function WatchScreenFace({
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 512, 600);
 
-    // ECG wave behind circular ring
+    // ECG wave
     ctx.strokeStyle = isCritical
       ? "rgba(239,68,68,0.5)"
       : "rgba(138,196,242,0.42)";
@@ -319,7 +310,7 @@ function WatchScreenFace({
     ctx.arc(cx, cy, radius, -Math.PI * 0.35, -Math.PI * 0.35 + arcSpan);
     ctx.stroke();
 
-    // Red heart icon
+    // Heart
     ctx.fillStyle = "#EF4444";
     ctx.beginPath();
     const hx = 256;
@@ -329,7 +320,7 @@ function WatchScreenFace({
     ctx.bezierCurveTo(hx + 17, hy - 23, hx + 22, hy - 2, hx, hy + 13);
     ctx.fill();
 
-    // Centered Shield Icon
+    // Shield
     ctx.strokeStyle = ringColor;
     ctx.lineWidth = 9;
     ctx.lineJoin = "round";
@@ -359,20 +350,20 @@ function WatchScreenFace({
 
     ctx.fillStyle = "#F8FAFC";
     ctx.font = "600 25px -apple-system, BlinkMacSystemFont, sans-serif";
-    ctx.fillText(`${bpm} BPM  •  THREAT ${threatScore}`, 256, 510);
+    ctx.fillText(`${bpm} BPM  ·  THREAT ${threatScore}`, 256, 510);
+
+    const statusLine = !tamperIntact
+      ? "TAMPER ALERT  ·  STRAP CUT"
+      : `${strapLocked ? "CLASP LOCKED" : "CLASP OPEN"}  ·  ${
+          isCritical ? "CRITICAL" : "SAFE"
+        }`;
 
     ctx.fillStyle = isCritical ? "#EF4444" : "#8AC4F2";
-    ctx.font = "600 19px -apple-system, BlinkMacSystemFont, sans-serif";
-    ctx.fillText(
-      `${strapLocked ? "CLASP LOCKED" : "CLASP OPEN"}  •  ${
-        isCritical ? "CRITICAL" : "MONITORING"
-      }`,
-      256,
-      546
-    );
+    ctx.font = "600 18px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.fillText(statusLine, 256, 546);
 
     texture.needsUpdate = true;
-  }, [canvas, texture, bpm, threatScore, threatLevel, strapLocked]);
+  }, [canvas, texture, bpm, threatScore, threatLevel, strapLocked, tamperIntact]);
 
   return (
     <mesh geometry={screenGeo} position={[0, 0, 0.044]} renderOrder={2}>
@@ -381,16 +372,18 @@ function WatchScreenFace({
   );
 }
 
-function PinBadge({
+function LayerLabel({
   num,
+  label,
   partKey,
   selectedPart,
   onSelectPart,
   position,
 }: {
   num: string;
+  label: string;
   partKey: string;
-  selectedPart: string | null;
+  selectedPart?: string | null;
   onSelectPart?: (part: string | null) => void;
   position: [number, number, number];
 }) {
@@ -400,13 +393,14 @@ function PinBadge({
       <button
         type="button"
         onClick={() => onSelectPart?.(active ? null : partKey)}
-        className={`flex h-6 w-6 items-center justify-center rounded-full border text-[11px] font-semibold shadow-sm transition-transform active:scale-95 ${
+        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap shadow-xs transition-transform active:scale-95 ${
           active
-            ? "border-[#111827] bg-[#111827] text-white"
-            : "border-[#D1D5DB] bg-white/95 text-[#111827] hover:border-[#111827]"
+            ? "border-[#0F172A] bg-[#0F172A] text-white"
+            : "border-[#D1D5DB] bg-white/95 text-[#0F172A] hover:border-[#0F172A]"
         }`}
       >
-        {num}
+        <span className="font-mono font-semibold">{num}</span>
+        <span>{label}</span>
       </button>
     </Html>
   );
@@ -425,9 +419,13 @@ function WatchAssembly({
 }: AuraWatch3DProps) {
   const glassGroupRef = useRef<THREE.Group>(null);
   const oledGroupRef = useRef<THREE.Group>(null);
-  const pcbGroupRef = useRef<THREE.Group>(null);
   const chassisGroupRef = useRef<THREE.Group>(null);
+  const pcbGroupRef = useRef<THREE.Group>(null);
+  const batteryGroupRef = useRef<THREE.Group>(null);
   const backplateGroupRef = useRef<THREE.Group>(null);
+  const strapGroupRef = useRef<THREE.Group>(null);
+  const topCutArmRef = useRef<THREE.Group>(null);
+  const botCutArmRef = useRef<THREE.Group>(null);
   const lowerArmLockRef = useRef<THREE.Group>(null);
   const ppgCenterRef = useRef<THREE.MeshStandardMaterial>(null);
 
@@ -490,8 +488,6 @@ function WatchAssembly({
     });
     back.center();
 
-    // Closed Loop Mode: TWO overlapping strap arms that meet and lock onto each other
-    // Top strap arm wraps over top and runs past bottom-rear so bottom arm tucks inside & locks
     const topClosedArm = createCurvedStrapArmGeometry(
       [
         new THREE.Vector3(0, 0.88, -0.02),
@@ -509,7 +505,6 @@ function WatchAssembly({
       0.06
     );
 
-    // Bottom strap arm wraps under bottom and tucks neatly onto inner face of top arm
     const botClosedArm = createCurvedStrapArmGeometry(
       [
         new THREE.Vector3(0, -0.88, -0.02),
@@ -567,13 +562,34 @@ function WatchAssembly({
     const speed = Math.min(1, delta * 7.5);
     const t = state.clock.getElapsedTime();
 
-    const targetGlassZ = exploded ? 1.38 : 0.21;
-    const targetOledZ = exploded ? 0.94 : 0.175;
-    const targetPcbZ = exploded ? 0.48 : 0.01;
-    const targetChassisZ = 0;
-    const targetBackZ = exploded ? -0.74 : -0.19;
+    // True vertical + depth separated Exploded View stack (Case, PCB, Battery, Sensors, Strap)
+    const targetGlassY = exploded ? 1.72 : 0;
+    const targetGlassZ = exploded ? 0.65 : 0.21;
+
+    const targetOledY = exploded ? 1.52 : 0;
+    const targetOledZ = exploded ? 0.42 : 0.175;
+
+    const targetChassisY = exploded ? 1.05 : 0;
+    const targetChassisZ = exploded ? 0.12 : 0;
+
+    const targetPcbY = exploded ? 0.12 : 0;
+    const targetPcbZ = exploded ? 0.05 : 0.01;
+
+    const targetBatY = exploded ? -0.72 : 0;
+    const targetBatZ = exploded ? -0.1 : -0.04;
+
+    const targetBackY = exploded ? -1.48 : 0;
+    const targetBackZ = exploded ? -0.25 : -0.19;
+
+    const targetStrapY = exploded ? -1.95 : 0;
+    const targetStrapZ = exploded ? -0.55 : 0;
 
     if (glassGroupRef.current) {
+      glassGroupRef.current.position.y = THREE.MathUtils.lerp(
+        glassGroupRef.current.position.y,
+        targetGlassY,
+        speed
+      );
       glassGroupRef.current.position.z = THREE.MathUtils.lerp(
         glassGroupRef.current.position.z,
         targetGlassZ,
@@ -581,37 +597,127 @@ function WatchAssembly({
       );
     }
     if (oledGroupRef.current) {
+      oledGroupRef.current.position.y = THREE.MathUtils.lerp(
+        oledGroupRef.current.position.y,
+        targetOledY,
+        speed
+      );
       oledGroupRef.current.position.z = THREE.MathUtils.lerp(
         oledGroupRef.current.position.z,
         targetOledZ,
         speed
       );
     }
-    if (pcbGroupRef.current) {
-      pcbGroupRef.current.position.z = THREE.MathUtils.lerp(
-        pcbGroupRef.current.position.z,
-        targetPcbZ,
+    if (chassisGroupRef.current) {
+      chassisGroupRef.current.position.y = THREE.MathUtils.lerp(
+        chassisGroupRef.current.position.y,
+        targetChassisY,
         speed
       );
-    }
-    if (chassisGroupRef.current) {
       chassisGroupRef.current.position.z = THREE.MathUtils.lerp(
         chassisGroupRef.current.position.z,
         targetChassisZ,
         speed
       );
     }
+    if (pcbGroupRef.current) {
+      pcbGroupRef.current.position.y = THREE.MathUtils.lerp(
+        pcbGroupRef.current.position.y,
+        targetPcbY,
+        speed
+      );
+      pcbGroupRef.current.position.z = THREE.MathUtils.lerp(
+        pcbGroupRef.current.position.z,
+        targetPcbZ,
+        speed
+      );
+    }
+    if (batteryGroupRef.current) {
+      batteryGroupRef.current.position.y = THREE.MathUtils.lerp(
+        batteryGroupRef.current.position.y,
+        targetBatY,
+        speed
+      );
+      batteryGroupRef.current.position.z = THREE.MathUtils.lerp(
+        batteryGroupRef.current.position.z,
+        targetBatZ,
+        speed
+      );
+    }
     if (backplateGroupRef.current) {
+      backplateGroupRef.current.position.y = THREE.MathUtils.lerp(
+        backplateGroupRef.current.position.y,
+        targetBackY,
+        speed
+      );
       backplateGroupRef.current.position.z = THREE.MathUtils.lerp(
         backplateGroupRef.current.position.z,
         targetBackZ,
         speed
       );
     }
+    if (strapGroupRef.current) {
+      strapGroupRef.current.position.y = THREE.MathUtils.lerp(
+        strapGroupRef.current.position.y,
+        targetStrapY,
+        speed
+      );
+      strapGroupRef.current.position.z = THREE.MathUtils.lerp(
+        strapGroupRef.current.position.z,
+        targetStrapZ,
+        speed
+      );
+    }
 
-    // In closed loop, unlocking smoothly separates the bottom arm slightly from the top arm's latch
+    // Strap Cut visual separation: bottom arm cleanly severs below bottom lug and swings out
+    if (topCutArmRef.current) {
+      topCutArmRef.current.rotation.x = THREE.MathUtils.lerp(
+        topCutArmRef.current.rotation.x,
+        0,
+        speed
+      );
+      topCutArmRef.current.position.y = THREE.MathUtils.lerp(
+        topCutArmRef.current.position.y,
+        0,
+        speed
+      );
+    }
+    if (botCutArmRef.current) {
+      const cutActive = !tamperIntact;
+      const targetRotX = cutActive ? 0.24 : 0;
+      const targetRotZ = cutActive ? -0.26 : 0;
+      const targetPosX = cutActive ? -0.16 : 0;
+      const targetPosY = cutActive ? -0.42 : 0;
+      const targetPosZ = cutActive ? 0.24 : 0;
+      botCutArmRef.current.rotation.x = THREE.MathUtils.lerp(
+        botCutArmRef.current.rotation.x,
+        targetRotX,
+        speed
+      );
+      botCutArmRef.current.rotation.z = THREE.MathUtils.lerp(
+        botCutArmRef.current.rotation.z,
+        targetRotZ,
+        speed
+      );
+      botCutArmRef.current.position.x = THREE.MathUtils.lerp(
+        botCutArmRef.current.position.x,
+        targetPosX,
+        speed
+      );
+      botCutArmRef.current.position.y = THREE.MathUtils.lerp(
+        botCutArmRef.current.position.y,
+        targetPosY,
+        speed
+      );
+      botCutArmRef.current.position.z = THREE.MathUtils.lerp(
+        botCutArmRef.current.position.z,
+        targetPosZ,
+        speed
+      );
+    }
+
     if (lowerArmLockRef.current) {
-      const targetOffsetZ = strapLocked ? 0 : 0.22;
+      const targetOffsetZ = strapLocked ? 0 : 0.26;
       lowerArmLockRef.current.position.z = THREE.MathUtils.lerp(
         lowerArmLockRef.current.position.z,
         targetOffsetZ,
@@ -638,17 +744,17 @@ function WatchAssembly({
     <group
       rotation={
         exploded
-          ? [0.04, -0.68, 0]
+          ? [0.06, -0.38, 0]
           : bandOpen
             ? [0.02, -0.2, 0]
             : [0.08, -0.46, 0]
       }
       position={
-        showOpenBand ? [0, 0, 0] : [0, 0, 0.55]
+        exploded ? [-0.28, 0.2, 0] : bandOpen ? [0, 0, 0] : [0, 0, 0.55]
       }
-      scale={showOpenBand ? 0.68 : 1}
+      scale={exploded ? 0.56 : bandOpen ? 0.68 : 1}
     >
-      {/* 1. Curved Front Cover Glass */}
+      {/* LAYER 1A: Curved Front Cover Glass */}
       <group ref={glassGroupRef} position={[0, 0, 0.21]}>
         <mesh geometry={glassDomeGeo} renderOrder={3}>
           <meshPhysicalMaterial
@@ -659,21 +765,12 @@ function WatchAssembly({
             clearcoatRoughness={0.04}
             transparent
             depthWrite={false}
-            opacity={exploded ? 0.38 : 0.12}
+            opacity={exploded ? 0.35 : 0.12}
           />
         </mesh>
-        {exploded && (
-          <PinBadge
-            num="1"
-            partKey="display"
-            selectedPart={selectedPart}
-            onSelectPart={onSelectPart}
-            position={[0, 1.06, 0]}
-          />
-        )}
       </group>
 
-      {/* 2. Glossy Edge-to-Edge OLED Screen */}
+      {/* LAYER 1B: Glossy Edge-to-Edge OLED Screen */}
       <group ref={oledGroupRef} position={[0, 0, 0.175]}>
         <mesh geometry={screenBezelGeo}>
           <meshStandardMaterial color="#05070B" roughness={0.14} />
@@ -683,72 +780,11 @@ function WatchAssembly({
           threatScore={threatScore}
           threatLevel={threatLevel}
           strapLocked={strapLocked}
+          tamperIntact={tamperIntact}
         />
       </group>
 
-      {/* 3. Internal Green PCB (ESP32-S3 + BMI270 + SPH0645 + LiPo + Supercap) */}
-      <group ref={pcbGroupRef} position={[0, 0, 0.01]}>
-        <RoundedBox args={[1.18, 1.44, 0.065]} radius={0.05} smoothness={2}>
-          <meshStandardMaterial
-            color="#15803D"
-            roughness={0.45}
-            metalness={0.18}
-          />
-        </RoundedBox>
-        <RoundedBox
-          args={[0.56, 0.58, 0.075]}
-          radius={0.02}
-          position={[-0.18, 0.22, 0.055]}
-        >
-          <meshStandardMaterial
-            color="#E2E8F0"
-            metalness={0.8}
-            roughness={0.22}
-          />
-        </RoundedBox>
-        <mesh position={[0.32, 0.26, 0.055]}>
-          <boxGeometry args={[0.2, 0.2, 0.05]} />
-          <meshStandardMaterial color="#1E293B" roughness={0.4} />
-        </mesh>
-        <mesh position={[0.3, -0.24, 0.055]}>
-          <boxGeometry args={[0.22, 0.16, 0.05]} />
-          <meshStandardMaterial
-            color="#D97706"
-            metalness={0.75}
-            roughness={0.25}
-          />
-        </mesh>
-        <RoundedBox
-          args={[0.88, 0.72, 0.1]}
-          radius={0.03}
-          position={[0, -0.18, -0.065]}
-        >
-          <meshStandardMaterial
-            color="#334155"
-            metalness={0.35}
-            roughness={0.4}
-          />
-        </RoundedBox>
-        <mesh position={[0, 0.36, -0.065]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.075, 0.075, 0.68, 24]} />
-          <meshStandardMaterial
-            color="#0284C7"
-            metalness={0.45}
-            roughness={0.28}
-          />
-        </mesh>
-        {exploded && (
-          <PinBadge
-            num="2"
-            partKey="mcu"
-            selectedPart={selectedPart}
-            onSelectPart={onSelectPart}
-            position={[0, -0.9, 0.04]}
-          />
-        )}
-      </group>
-
-      {/* 4. Hollow Pearl White Contoured Squircle Frame + Side Pill Button */}
+      {/* LAYER 1C: Hollow Pearl White Watch Case */}
       <group ref={chassisGroupRef}>
         <mesh geometry={chassisGeo}>
           <meshStandardMaterial
@@ -772,9 +808,110 @@ function WatchAssembly({
           <cylinderGeometry args={[0.024, 0.024, 0.04, 16]} />
           <meshStandardMaterial color="#374151" roughness={0.5} />
         </mesh>
+        {exploded && (
+          <LayerLabel
+            num="1"
+            label="Case + OLED"
+            partKey="display"
+            selectedPart={selectedPart}
+            onSelectPart={onSelectPart}
+            position={[1.55, 0.32, 0.25]}
+          />
+        )}
       </group>
 
-      {/* 5. Pearl White Rear Backplate + 6-LED PPG Optical Disc + 2 Gold GSR Pads */}
+      {/* LAYER 2: Main Green PCB (ESP32-S3 + BMI270 + SPH0645 Mic) */}
+      <group ref={pcbGroupRef} position={[0, 0, 0.01]}>
+        <RoundedBox args={[1.18, 1.44, 0.065]} radius={0.05} smoothness={2}>
+          <meshStandardMaterial
+            color="#15803D"
+            roughness={0.45}
+            metalness={0.18}
+          />
+        </RoundedBox>
+        {/* ESP32-S3 Shield */}
+        <RoundedBox
+          args={[0.56, 0.58, 0.075]}
+          radius={0.02}
+          position={[-0.18, 0.22, 0.055]}
+        >
+          <meshStandardMaterial
+            color="#E2E8F0"
+            metalness={0.8}
+            roughness={0.22}
+          />
+        </RoundedBox>
+        {/* BMI270 6-Axis IMU */}
+        <mesh position={[0.32, 0.26, 0.055]}>
+          <boxGeometry args={[0.2, 0.2, 0.05]} />
+          <meshStandardMaterial color="#1E293B" roughness={0.4} />
+        </mesh>
+        {/* Knowles SPH0645 MEMS Mic */}
+        <mesh position={[0.3, -0.24, 0.055]}>
+          <boxGeometry args={[0.22, 0.16, 0.05]} />
+          <meshStandardMaterial
+            color="#D97706"
+            metalness={0.75}
+            roughness={0.25}
+          />
+        </mesh>
+        {/* Gold PCB traces accent */}
+        <mesh position={[-0.2, -0.35, 0.04]}>
+          <boxGeometry args={[0.45, 0.06, 0.015]} />
+          <meshStandardMaterial color="#FBBF24" metalness={0.8} />
+        </mesh>
+        {exploded && (
+          <LayerLabel
+            num="2"
+            label="Main PCB (ESP32-S3)"
+            partKey="mcu"
+            selectedPart={selectedPart}
+            onSelectPart={onSelectPart}
+            position={[1.55, 0.05, 0]}
+          />
+        )}
+      </group>
+
+      {/* LAYER 3: Separate Battery + Supercapacitor Layer */}
+      <group ref={batteryGroupRef} position={[0, 0, -0.04]}>
+        <RoundedBox
+          args={[0.92, 0.74, 0.11]}
+          radius={0.035}
+          position={[0, -0.1, 0]}
+        >
+          <meshStandardMaterial
+            color="#334155"
+            metalness={0.35}
+            roughness={0.4}
+          />
+        </RoundedBox>
+        {/* Backup Supercapacitor cylinder */}
+        <mesh position={[0, 0.42, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.095, 0.095, 0.76, 24]} />
+          <meshStandardMaterial
+            color="#0284C7"
+            metalness={0.45}
+            roughness={0.28}
+          />
+        </mesh>
+        {/* Gold power terminal tabs */}
+        <mesh position={[-0.3, 0.28, 0.05]}>
+          <boxGeometry args={[0.12, 0.08, 0.02]} />
+          <meshStandardMaterial color="#FBBF24" metalness={0.85} />
+        </mesh>
+        {exploded && (
+          <LayerLabel
+            num="3"
+            label="Battery + Supercap"
+            partKey="power"
+            selectedPart={selectedPart}
+            onSelectPart={onSelectPart}
+            position={[1.55, -0.02, 0]}
+          />
+        )}
+      </group>
+
+      {/* LAYER 4: Pearl White Rear Backplate + Optical PPG + Gold GSR Sensors */}
       <group ref={backplateGroupRef} position={[0, 0, -0.19]}>
         <mesh geometry={backplateGeo}>
           <meshStandardMaterial
@@ -849,150 +986,240 @@ function WatchAssembly({
         </RoundedBox>
 
         {exploded && (
-          <PinBadge
-            num="3"
+          <LayerLabel
+            num="4"
+            label="PPG + GSR Sensors"
             partKey="sensors"
             selectedPart={selectedPart}
             onSelectPart={onSelectPart}
-            position={[0.88, 0.32, -0.08]}
+            position={[1.55, 0, 0]}
           />
         )}
       </group>
 
-      {/* 6. Sky Blue Silicone Straps: Two Overlapping Locked Straps (Closed) OR Full Straight Molded Straps (Open) */}
-      {!showOpenBand ? (
-        <group>
-          {/* Strap 1 (Top arm wrapping around back) */}
-          <mesh geometry={topClosedArmGeo}>
-            <meshStandardMaterial
-              color={skyBlue}
-              roughness={0.62}
-              metalness={0.02}
-            />
-          </mesh>
+      {/* LAYER 5: Sky Blue Silicone Straps (Closed Wrist Loop vs Open Band) */}
+      <group ref={strapGroupRef}>
+        {!showOpenBand ? (
+          <group>
+            {/* Top arm (flips up & outward when cut) */}
+            <group ref={topCutArmRef}>
+              <mesh geometry={topClosedArmGeo}>
+                <meshStandardMaterial
+                  color={skyBlue}
+                  roughness={0.62}
+                  metalness={0.02}
+                />
+              </mesh>
+              <RoundedBox
+                args={[0.84, 0.24, 0.18]}
+                radius={0.05}
+                position={[0, -0.25, -1.96]}
+              >
+                <meshStandardMaterial color={skyBlueDark} roughness={0.6} />
+              </RoundedBox>
+              {/* Severed upper lug stub with exposed red cut edge + broken tamper wires */}
+              {!tamperIntact && (
+                <group position={[0, -0.92, -0.03]}>
+                  <mesh position={[0, 0.03, 0]}>
+                    <boxGeometry args={[0.74, 0.08, 0.14]} />
+                    <meshStandardMaterial color={skyBlue} roughness={0.62} />
+                  </mesh>
+                  <mesh position={[0, -0.025, 0]}>
+                    <boxGeometry args={[0.76, 0.045, 0.15]} />
+                    <meshStandardMaterial
+                      color="#EF4444"
+                      emissive="#EF4444"
+                      emissiveIntensity={2.4}
+                    />
+                  </mesh>
+                  <mesh position={[-0.14, -0.09, 0]}>
+                    <cylinderGeometry args={[0.02, 0.02, 0.14, 8]} />
+                    <meshStandardMaterial color="#FCA5A5" emissive="#EF4444" emissiveIntensity={2.2} />
+                  </mesh>
+                  <mesh position={[0.14, -0.09, 0]}>
+                    <cylinderGeometry args={[0.02, 0.02, 0.14, 8]} />
+                    <meshStandardMaterial color="#FCA5A5" emissive="#EF4444" emissiveIntensity={2.2} />
+                  </mesh>
+                </group>
+              )}
+            </group>
 
-          {/* Integrated keeper collar sitting flush on top arm at overlap point */}
-          <RoundedBox
-            args={[0.84, 0.24, 0.18]}
-            radius={0.05}
-            position={[0, -0.25, -1.96]}
-          >
-            <meshStandardMaterial color={skyBlueDark} roughness={0.6} />
-          </RoundedBox>
-
-          {/* Strap 2 (Bottom arm tucking cleanly onto Strap 1 and locking with solenoid clasp) */}
-          <group ref={lowerArmLockRef}>
-            <mesh geometry={botClosedArmGeo}>
-              <meshStandardMaterial
-                color={skyBlue}
-                roughness={0.62}
-                metalness={0.02}
-              />
+            {/* Bottom arm (drops down & separates with visible gap & red cut edge when cut or unlocked) */}
+            <group ref={botCutArmRef}>
+              <group ref={lowerArmLockRef}>
+                <mesh geometry={botClosedArmGeo}>
+                  <meshStandardMaterial
+                    color={skyBlue}
+                    roughness={0.62}
+                    metalness={0.02}
+                  />
+                </mesh>
+                <RoundedBox
+                  args={[0.52, 0.18, 0.04]}
+                  radius={0.03}
+                  position={[0, -0.06, -1.97]}
+                >
+                  <meshStandardMaterial
+                    color={!tamperIntact ? "#EF4444" : strapLocked ? "#E2E8F0" : "#F59E0B"}
+                    emissive={!tamperIntact ? "#EF4444" : "#000000"}
+                    emissiveIntensity={!tamperIntact ? 1.5 : 0}
+                    metalness={0.65}
+                    roughness={0.25}
+                  />
+                </RoundedBox>
+                {!tamperIntact && (
+                  <group>
+                    {/* Matching red cut cross-section & broken wires on severed strap end */}
+                    <group position={[0, -0.89, -0.03]}>
+                      <mesh>
+                        <boxGeometry args={[0.74, 0.06, 0.15]} />
+                        <meshStandardMaterial
+                          color="#EF4444"
+                          emissive="#EF4444"
+                          emissiveIntensity={2.4}
+                        />
+                      </mesh>
+                      <mesh position={[-0.14, 0.075, 0]}>
+                        <cylinderGeometry args={[0.02, 0.02, 0.14, 8]} />
+                        <meshStandardMaterial color="#FCA5A5" emissive="#EF4444" emissiveIntensity={2.2} />
+                      </mesh>
+                      <mesh position={[0.14, 0.075, 0]}>
+                        <cylinderGeometry args={[0.02, 0.02, 0.14, 8]} />
+                        <meshStandardMaterial color="#FCA5A5" emissive="#EF4444" emissiveIntensity={2.2} />
+                      </mesh>
+                    </group>
+                    <mesh position={[0, 0.32, -1.86]}>
+                      <boxGeometry args={[0.72, 0.08, 0.13]} />
+                      <meshStandardMaterial
+                        color="#EF4444"
+                        emissive="#EF4444"
+                        emissiveIntensity={2.2}
+                      />
+                    </mesh>
+                  </group>
+                )}
+              </group>
+            </group>
+          </group>
+        ) : (
+          <group>
+            <mesh geometry={straightTopGeo}>
+              <meshStandardMaterial color={skyBlue} roughness={0.62} />
             </mesh>
-            {/* Flush solenoid lock pad at overlap junction */}
+            {/* Bottom strap shifts down cleanly with a visible red cut edge when severed */}
+            <group position={[0, !tamperIntact ? -0.45 : 0, 0]}>
+              <mesh geometry={straightBotGeo}>
+                <meshStandardMaterial color={skyBlue} roughness={0.62} />
+              </mesh>
+              {!tamperIntact && (
+                <group position={[0, -0.84, -0.04]}>
+                  <mesh>
+                    <boxGeometry args={[1.08, 0.09, 0.14]} />
+                    <meshStandardMaterial
+                      color="#EF4444"
+                      emissive="#EF4444"
+                      emissiveIntensity={2.2}
+                    />
+                  </mesh>
+                  <mesh position={[-0.08, 0.1, 0]}>
+                    <cylinderGeometry args={[0.02, 0.02, 0.18, 8]} />
+                    <meshStandardMaterial color="#FCA5A5" emissive="#EF4444" emissiveIntensity={2} />
+                  </mesh>
+                  <mesh position={[0.08, 0.1, 0]}>
+                    <cylinderGeometry args={[0.02, 0.02, 0.18, 8]} />
+                    <meshStandardMaterial color="#FCA5A5" emissive="#EF4444" emissiveIntensity={2} />
+                  </mesh>
+                </group>
+              )}
+              <RoundedBox
+                args={[0.48, 0.18, 0.035]}
+                radius={0.04}
+                position={[0, -2.68, -0.095]}
+              >
+                <meshStandardMaterial
+                  color={!tamperIntact ? "#EF4444" : strapLocked ? "#E2E8F0" : "#F59E0B"}
+                  metalness={0.78}
+                  roughness={0.22}
+                />
+              </RoundedBox>
+            </group>
+
             <RoundedBox
-              args={[0.52, 0.18, 0.04]}
-              radius={0.03}
-              position={[0, -0.06, -1.97]}
+              args={[0.48, 0.18, 0.035]}
+              radius={0.04}
+              position={[0, 2.7, -0.095]}
             >
               <meshStandardMaterial
-                color={strapLocked ? "#E2E8F0" : "#F59E0B"}
-                metalness={0.75}
+                color={!tamperIntact ? "#EF4444" : strapLocked ? "#E2E8F0" : "#F59E0B"}
+                metalness={0.78}
                 roughness={0.22}
               />
             </RoundedBox>
-          </group>
 
-          {!tamperIntact && (
-            <mesh position={[0, 1.38, -0.75]} rotation={[0.7, 0, 0]}>
-              <boxGeometry args={[0.22, 0.06, 0.8]} />
-              <meshStandardMaterial
-                color="#EF4444"
-                emissive="#EF4444"
-                emissiveIntensity={2}
+            {(exploded || !tamperIntact) && (
+              <>
+                {[-0.08, 0.08].map((xOff, idx) => (
+                  <group key={idx}>
+                    <mesh position={[xOff, 1.56, 0.015]}>
+                      <cylinderGeometry args={[0.02, 0.02, 1.25, 12]} />
+                      <meshStandardMaterial
+                        color={wireColor}
+                        emissive={wireColor}
+                        emissiveIntensity={tamperIntact ? 0.6 : 2.2}
+                      />
+                    </mesh>
+                    <mesh
+                      position={[
+                        xOff,
+                        !tamperIntact ? -2.23 : -1.78,
+                        0.015,
+                      ]}
+                    >
+                      <cylinderGeometry args={[0.02, 0.02, 1.65, 12]} />
+                      <meshStandardMaterial
+                        color={wireColor}
+                        emissive={wireColor}
+                        emissiveIntensity={tamperIntact ? 0.6 : 2.2}
+                      />
+                    </mesh>
+                  </group>
+                ))}
+              </>
+            )}
+
+            {exploded && (
+              <LayerLabel
+                num="5"
+                label="Strap + Clasp"
+                partKey="clasp"
+                selectedPart={selectedPart}
+                onSelectPart={onSelectPart}
+                position={[1.55, -0.35, -0.1]}
               />
-            </mesh>
-          )}
-        </group>
-      ) : (
-        /* Full Straight Molded Straps matching the Reference Image */
-        <group>
-          <mesh geometry={straightTopGeo}>
-            <meshStandardMaterial color={skyBlue} roughness={0.62} />
-          </mesh>
-          <mesh geometry={straightBotGeo}>
-            <meshStandardMaterial color={skyBlue} roughness={0.62} />
-          </mesh>
-
-          {/* Flush Brushed Silver Magnetic/Solenoid Clasp Pads embedded in strap tips */}
-          <RoundedBox
-            args={[0.48, 0.18, 0.035]}
-            radius={0.04}
-            position={[0, 2.7, -0.095]}
-          >
-            <meshStandardMaterial
-              color={strapLocked ? "#E2E8F0" : "#F59E0B"}
-              metalness={0.78}
-              roughness={0.22}
-            />
-          </RoundedBox>
-          <RoundedBox
-            args={[0.48, 0.18, 0.035]}
-            radius={0.04}
-            position={[0, -2.68, -0.095]}
-          >
-            <meshStandardMaterial
-              color={strapLocked ? "#E2E8F0" : "#F59E0B"}
-              metalness={0.78}
-              roughness={0.22}
-            />
-          </RoundedBox>
-
-          {/* Internal Conductive Tamper Loop Wire Tracks (visible in Exploded View or Tamper) */}
-          {(exploded || !tamperIntact) && (
-            <>
-              {[-0.08, 0.08].map((xOff, idx) => (
-                <group key={idx}>
-                  <mesh position={[xOff, 1.56, 0.015]}>
-                    <cylinderGeometry args={[0.02, 0.02, 1.25, 12]} />
-                    <meshStandardMaterial
-                      color={wireColor}
-                      emissive={wireColor}
-                      emissiveIntensity={tamperIntact ? 0.6 : 2.2}
-                    />
-                  </mesh>
-                  <mesh position={[xOff, -1.78, 0.015]}>
-                    <cylinderGeometry args={[0.02, 0.02, 1.65, 12]} />
-                    <meshStandardMaterial
-                      color={wireColor}
-                      emissive={wireColor}
-                      emissiveIntensity={tamperIntact ? 0.6 : 2.2}
-                    />
-                  </mesh>
-                </group>
-              ))}
-            </>
-          )}
-
-          {exploded && (
-            <PinBadge
-              num="4"
-              partKey="clasp"
-              selectedPart={selectedPart}
-              onSelectPart={onSelectPart}
-              position={[0.52, -1.85, 0]}
-            />
-          )}
-        </group>
-      )}
+            )}
+          </group>
+        )}
+      </group>
     </group>
   );
 }
 
 export function AuraWatch3D(props: AuraWatch3DProps) {
+  const compact = Boolean(props.compact);
+
   return (
-    <div className="relative h-[410px] w-full overflow-hidden rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA]">
-      <Canvas camera={{ position: [0.15, 0.08, 6.4], fov: 38 }} dpr={[1, 2]}>
+    <div
+      className={`relative w-full overflow-hidden rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] ${
+        compact ? "h-[240px]" : "h-[430px]"
+      }`}
+    >
+      <Canvas
+        camera={{
+          position: compact ? [0.2, 0.08, 5.2] : [0.2, 0.08, 6.4],
+          fov: 38,
+        }}
+        dpr={[1, 2]}
+      >
         <color attach="background" args={["#FAFAFA"]} />
         <ambientLight intensity={1.35} />
         <hemisphereLight args={["#FFFFFF", "#E5E7EB", 0.7]} />
@@ -1001,7 +1228,7 @@ export function AuraWatch3D(props: AuraWatch3DProps) {
         <WatchAssembly {...props} />
         <OrbitControls
           enablePan={false}
-          enableZoom={true}
+          enableZoom={!compact}
           minDistance={3.2}
           maxDistance={9.0}
           dampingFactor={0.08}
@@ -1009,19 +1236,20 @@ export function AuraWatch3D(props: AuraWatch3DProps) {
         />
       </Canvas>
 
-      {/* Top-Left Subtle Hint */}
-      <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white/90 px-3 py-1 text-[11px] font-medium text-[#6B7280] backdrop-blur-sm">
-        <span>360° Drag to Inspect Front, Side &amp; Underside Sensors</span>
-      </div>
+      {!compact && (
+        <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white/90 px-3 py-1 text-[11px] font-medium text-[#6B7280] backdrop-blur-sm">
+          <span>360° Drag to Inspect Front, Side &amp; Underside Sensors</span>
+        </div>
+      )}
 
-      {/* Exploded Legend Strip */}
-      {props.exploded && (
+      {!compact && props.exploded && (
         <div className="absolute inset-x-3 bottom-3 flex flex-wrap items-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-white/95 px-3 py-2 text-[11px] backdrop-blur-sm">
           {[
-            { num: "1", key: "display", label: "Glass + OLED" },
-            { num: "2", key: "mcu", label: "ESP32-S3 + Supercap" },
-            { num: "3", key: "sensors", label: "PPG + GSR" },
-            { num: "4", key: "clasp", label: "Conductive Strap + Clasp" },
+            { num: "1", key: "display", label: "Case + OLED" },
+            { num: "2", key: "mcu", label: "Main PCB" },
+            { num: "3", key: "power", label: "Battery + Supercap" },
+            { num: "4", key: "sensors", label: "PPG + GSR" },
+            { num: "5", key: "clasp", label: "Strap + Clasp" },
           ].map((item) => {
             const active = props.selectedPart === item.key;
             return (

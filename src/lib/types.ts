@@ -35,6 +35,7 @@ export interface ModelInferenceInfo {
   modelName: string;
   confidencePct: number;
   validationAccuracyPct: number;
+  totalSamples: number;
   probabilities: Record<ThreatLevel, number>;
 }
 

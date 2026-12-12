@@ -68,9 +68,12 @@ export function AgentNetworkSection() {
               Four web agents run the safety pipeline in your browser
             </h2>
             <p className="mt-4 max-w-prose text-[16px] leading-[1.6] text-[#475569]">
-              Other websites and tools can discover and call each agent through
-              a public JSON network file, or run the full chain locally in the
-              browser with your own Mozilla Otari or OpenAI-compatible key.
+              Simulated agents run in a{" "}
+              <span className="font-medium text-[#0F172A]">
+                Local runtime (demo)
+              </span>{" "}
+              inside your browser and expose a public JSON network file. LLM
+              reasoning runs via your Otari key when configured.
             </p>
           </div>
 
@@ -257,7 +260,7 @@ export function AgentNetworkSection() {
                 <span className="inline-flex items-center gap-1.5 font-medium text-[#0F172A]">
                   <Network className="h-4 w-4 text-[#0EA5E9]" />
                   <span>
-                    Run {runResult.runId} finished (Score{" "}
+                    Local runtime (demo) · Run {runResult.runId} (Score{" "}
                     <span className="font-mono">
                       {runResult.finalThreatScore}/100
                     </span>
@@ -266,7 +269,7 @@ export function AgentNetworkSection() {
                 </span>
                 <span>
                   {runResult.criticalDispatched
-                    ? "Rescue dispatch sent"
+                    ? "Rescue dispatch prepared"
                     : "No rescue needed for this scenario"}
                 </span>
               </div>
@@ -276,6 +279,11 @@ export function AgentNetworkSection() {
                   const Icon = AGENT_ICONS[step.agentId];
                   const isOpen = expandedAgent === step.agentId;
                   const skipped = step.status === "skipped";
+                  const stepProvider =
+                    step.agentId === "ParentAlertAgent" &&
+                    step.payload.provider === "mozilla-otari"
+                      ? "Otari LLM"
+                      : "Local runtime (demo)";
                   return (
                     <div
                       key={step.agentId}
@@ -303,8 +311,8 @@ export function AgentNetworkSection() {
                             {!skipped && <CheckCircle2 className="h-3 w-3" />}
                             {skipped ? "Standby" : "Ran"}
                           </span>
-                          <span className="font-mono text-[11px] text-[#64748B]">
-                            {step.durationMs}ms
+                          <span className="font-mono text-[10.5px] text-[#64748B]">
+                            {stepProvider}
                           </span>
                         </div>
                       </div>
