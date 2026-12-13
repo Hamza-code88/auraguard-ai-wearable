@@ -125,8 +125,12 @@ function strapArcGeometry(
   outerR: number,
   width: number
 ): THREE.BufferGeometry {
-  const centerZ = -1.08;
-  const startAngle = isTop ? 0.72 : -0.72;
+  // Loop sits closer to the case and reaches further above/below it
+  // than a true wrist loop, so the sky-blue strap reads both above
+  // AND below the case in the front view (design sheet Front),
+  // instead of hiding behind the case as a sliver.
+  const centerZ = -0.95;
+  const startAngle = isTop ? 0.85 : -0.85;
   const endAngle = isTop ? Math.PI + 0.16 : -Math.PI - 0.1;
   const steps = 48;
   const shape = new THREE.Shape();
@@ -200,8 +204,8 @@ function StrapHoles({
 
 /** Holes along the lower closed-loop strap outer surface. */
 function closedStrapHolePoints() {
-  const centerZ = -1.08;
-  const outerR = 1.26;
+  const centerZ = -0.95;
+  const outerR = 1.42;
   const pts: { position: [number, number, number]; rotationX: number }[] = [];
   for (let i = 0; i < 8; i++) {
     const a = THREE.MathUtils.degToRad(-98 - i * 9.5);
@@ -389,8 +393,8 @@ function WatchAssembly({
       glass: squircleSlab(1.46, 1.66, 0.31, 0.05, 0.02),
       back: squircleSlab(1.5, 1.7, 0.34, 0.16, 0.06),
       sensorPlate: squircleSlab(1.22, 1.42, 0.24, 0.07, 0.025),
-      topArc: strapArcGeometry(true, 1.2, 1.32, 0.8),
-      botArc: strapArcGeometry(false, 1.14, 1.26, 0.8),
+      topArc: strapArcGeometry(true, 1.33, 1.45, 0.8),
+      botArc: strapArcGeometry(false, 1.3, 1.42, 0.8),
       straightTop: straightStrapGeometry(true),
       straightBot: straightStrapGeometry(false),
     }),
@@ -430,6 +434,15 @@ function WatchAssembly({
           k
         );
       }
+    }
+    // In exploded mode the strap drops below the case back (layer 6)
+    // so a sky-blue arc stays visible instead of hiding behind it.
+    if (strapRef.current) {
+      strapRef.current.position.y = THREE.MathUtils.lerp(
+        strapRef.current.position.y,
+        exploded ? -0.55 : 0,
+        k
+      );
     }
     // Counter-tilt the display in exploded mode so the shield face
     // turns toward the camera instead of reading as a dark slab.
@@ -767,7 +780,7 @@ function WatchAssembly({
       {/* Strap assembly (separately modeled, behind the stack when exploded) */}
       <group ref={strapRef}>
         {!showOpenBand ? (
-          <group scale={exploded ? [0.58, 0.58, 0.58] : [1, 1, 1]}>
+          <group scale={exploded ? [0.68, 0.68, 0.68] : [1, 1, 1]}>
             {/* Top arm */}
             <mesh geometry={geos.topArc}>{strapMat}</mesh>
             {/* Keeper loop sleeve hiding the clasp, at the back of the loop */}
@@ -862,14 +875,14 @@ function WatchAssembly({
 // `top` = projected screen height of the layer in the exploded stack
 // (percent of panel height), so each label sits level with its layer.
 const EXPLODED_LABELS_LEFT = [
-  { num: "1", key: "display", label: "AMOLED Display Glass", sub: "34×39 mm · shield UI", top: 10 },
-  { num: "3", key: "mcu", label: "Main PCB (ESP32-S3)", sub: "BT · LTE · GPS · MCU", top: 39 },
-  { num: "5", key: "sensors", label: "Sensor Layer", sub: "PPG Ø18mm · GSR · LEDs", top: 69 },
+  { num: "1", key: "display", label: "AMOLED Display Glass", sub: "34×39 mm · shield UI", top: 12 },
+  { num: "3", key: "mcu", label: "Main PCB (ESP32-S3)", sub: "BT · LTE · GPS · MCU", top: 42 },
+  { num: "5", key: "sensors", label: "Sensor Layer", sub: "PPG Ø18mm · GSR · LEDs", top: 66 },
 ];
 const EXPLODED_LABELS_RIGHT = [
-  { num: "2", key: "display", label: "Silver Case Frame", sub: "40×45×11 mm · aluminum", top: 25 },
-  { num: "4", key: "power", label: "Battery + Supercap", sub: "420 mAh · 0.5F burst", top: 54 },
-  { num: "6", key: "clasp", label: "Case Back + Strap", sub: "#8AB8E8 silicone · clasp", top: 84 },
+  { num: "2", key: "display", label: "Silver Case Frame", sub: "40×45×11 mm · aluminum", top: 28 },
+  { num: "4", key: "power", label: "Battery + Supercap", sub: "420 mAh · 0.5F burst", top: 55 },
+  { num: "6", key: "clasp", label: "Case Back + Strap", sub: "#8AB8E8 silicone · clasp", top: 76 },
 ];
 
 export function AuraWatch3D(props: AuraWatch3DProps) {
@@ -883,11 +896,11 @@ export function AuraWatch3D(props: AuraWatch3DProps) {
     if (!controls) return;
     const cam = controls.object as THREE.PerspectiveCamera;
     if (props.exploded) {
-      // Pulled back so the full separated stack + labels fit the panel;
-      // target sits at the stack's visual center (strap trails below
-      // layer 6, so the center is slightly under the origin).
-      cam.position.set(0.35, 0, 9.7);
-      controls.target.set(0, -0.22, 0);
+      // Pulled well back so the full separated stack fits the panel
+      // with margin above layer 1 and below the strap arc trailing
+      // under layer 6; target sits at the stack's visual center.
+      cam.position.set(0.35, 0, 11.6);
+      controls.target.set(0, -0.1, 0);
     } else if (compact) {
       cam.position.set(0.18, 0.08, 4.55);
       controls.target.set(0, 0, 0);
