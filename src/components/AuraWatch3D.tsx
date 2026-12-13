@@ -35,8 +35,8 @@ export interface AuraWatch3DProps {
  * shield teal #14B8A6 -> blue #2563EB, LED green #22C55E.
  */
 
-const STRAP_BLUE = "#7FB0E4";
-const STRAP_BLUE_DARK = "#74A5DA";
+const STRAP_BLUE = "#82B2E3";
+const STRAP_BLUE_DARK = "#6395CF";
 const CASE_SILVER = "#CCD4E0";
 const CASE_SILVER_DARK = "#B9C2D0";
 
@@ -115,47 +115,135 @@ function screenPlaneGeometry(w: number, h: number, r: number) {
 }
 
 /**
- * Closed wrist-loop strap arm: crescent extruded across the strap width.
- * Built in the ZY plane (shape x = watch z, shape y = watch y), loop
- * center behind the case, matching the Side view of the design sheet.
+ * Strap arm as an extruded ribbon along a teardrop curve in the YZ
+ * plane — NOT a circular torus. The arms leave the case tangentially,
+ * flatten near the lugs, curve around an oval wrist shape and overlap
+ * at the clasp on the far side (free end outside, under the keeper),
+ * matching the Side/Angle views of the design sheet. Cross-section is
+ * a wide flat band with fully rounded edges, tapering in width and
+ * thickness toward the free end.
+ *
+ * Points are [y, z]; case front is +z, loop extends to -z.
+ * normalSign flips the outward normal (arms traverse the loop in
+ * opposite rotational directions).
  */
-function strapArcGeometry(
-  isTop: boolean,
-  innerR: number,
-  outerR: number,
-  width: number
+const TOP_ARM_POINTS: [number, number][] = [
+  [0.84, 0.04],
+  [1.06, -0.14],
+  [1.24, -0.48],
+  [1.31, -0.9],
+  [1.2, -1.34],
+  [0.95, -1.68],
+  [0.58, -1.88],
+  [0.22, -1.95],
+  [-0.1, -1.96],
+];
+const BOT_ARM_POINTS: [number, number][] = [
+  [-0.84, 0.04],
+  [-1.08, -0.16],
+  [-1.26, -0.54],
+  [-1.32, -0.96],
+  [-1.18, -1.39],
+  [-0.88, -1.72],
+  [-0.48, -1.9],
+  [-0.06, -2.04],
+  [0.34, -2.08],
+];
+
+function armCurve(points: [number, number][]): THREE.CatmullRomCurve3 {
+  return new THREE.CatmullRomCurve3(
+    points.map(([y, z]) => new THREE.Vector3(0, y, z)),
+    false,
+    "centripetal",
+    0.5
+  );
+}
+
+/** Outward surface normal of an arm at curve parameter t. */
+function armOutward(
+  curve: THREE.CatmullRomCurve3,
+  t: number,
+  normalSign: number
+): THREE.Vector3 {
+  const tangent = curve.getTangentAt(t);
+  return new THREE.Vector3(0, -tangent.z, tangent.y)
+    .normalize()
+    .multiplyScalar(normalSign);
+}
+
+function strapRibbonGeometry(
+  points: [number, number][],
+  normalSign: number,
+  widthStart: number,
+  widthEnd: number,
+  thickStart: number,
+  thickEnd: number,
+  roundedTip: boolean
 ): THREE.BufferGeometry {
-  // Loop sits closer to the case and reaches further above/below it
-  // than a true wrist loop, so the sky-blue strap reads both above
-  // AND below the case in the front view (design sheet Front),
-  // instead of hiding behind the case as a sliver.
-  const centerZ = -0.95;
-  const startAngle = isTop ? 0.85 : -0.85;
-  const endAngle = isTop ? Math.PI + 0.16 : -Math.PI - 0.1;
-  const steps = 48;
-  const shape = new THREE.Shape();
-  const lugZ = -0.02;
-  shape.moveTo(lugZ, isTop ? 0.98 : -0.98);
-  for (let i = 0; i <= steps; i++) {
-    const a = THREE.MathUtils.lerp(startAngle, endAngle, i / steps);
-    shape.lineTo(centerZ + outerR * Math.cos(a), outerR * Math.sin(a));
+  const curve = armCurve(points);
+  const segments = 96;
+  const profilePts = 28;
+  const positions: number[] = [];
+  const indices: number[] = [];
+
+  for (let i = 0; i <= segments; i++) {
+    const t = i / segments;
+    const center = curve.getPointAt(t);
+    const outward = armOutward(curve, t, normalSign);
+    // Ease the taper so the lug end stays full and the free end narrows.
+    const taper = Math.pow(t, 1.35);
+    let width = THREE.MathUtils.lerp(widthStart, widthEnd, taper);
+    const thick = THREE.MathUtils.lerp(thickStart, thickEnd, taper);
+    if (roundedTip && t > 0.94) {
+      // Round the free-end tip in plan view.
+      const tipT = (t - 0.94) / 0.06;
+      width *= Math.sqrt(Math.max(0.08, 1 - tipT * tipT * 0.92));
+    }
+    for (let j = 0; j < profilePts; j++) {
+      const a = (j / profilePts) * Math.PI * 2;
+      // Superellipse profile: flat faces, soft fully-rounded edges.
+      const cu = Math.cos(a);
+      const sv = Math.sin(a);
+      const u =
+        (width / 2) * Math.sign(cu) * Math.pow(Math.abs(cu), 0.55);
+      const v =
+        (thick / 2) * Math.sign(sv) * Math.pow(Math.abs(sv), 0.55);
+      positions.push(
+        u,
+        center.y + outward.y * v,
+        center.z + outward.z * v
+      );
+    }
   }
-  for (let i = steps; i >= 0; i--) {
-    const a = THREE.MathUtils.lerp(startAngle, endAngle, i / steps);
-    shape.lineTo(centerZ + innerR * Math.cos(a), innerR * Math.sin(a));
+  for (let i = 0; i < segments; i++) {
+    for (let j = 0; j < profilePts; j++) {
+      const a = i * profilePts + j;
+      const b = i * profilePts + ((j + 1) % profilePts);
+      const c = a + profilePts;
+      const d = b + profilePts;
+      indices.push(a, c, b, b, c, d);
+    }
   }
-  shape.lineTo(lugZ, isTop ? 0.82 : -0.82);
-  shape.closePath();
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: width,
-    bevelEnabled: true,
-    bevelThickness: 0.03,
-    bevelSize: 0.026,
-    bevelSegments: 4,
-    curveSegments: 24,
-  });
-  geo.translate(0, 0, -width / 2);
-  geo.rotateY(-Math.PI / 2);
+  // End caps (fans to the curve endpoints).
+  const startCenter = curve.getPointAt(0);
+  const endCenter = curve.getPointAt(1);
+  const startIdx = positions.length / 3;
+  positions.push(0, startCenter.y, startCenter.z);
+  const endIdx = positions.length / 3;
+  positions.push(0, endCenter.y, endCenter.z);
+  const lastRing = segments * profilePts;
+  for (let j = 0; j < profilePts; j++) {
+    const next = (j + 1) % profilePts;
+    indices.push(startIdx, next, j);
+    indices.push(endIdx, lastRing + j, lastRing + next);
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(positions, 3)
+  );
+  geo.setIndex(indices);
   geo.computeVertexNormals();
   return geo;
 }
@@ -184,38 +272,52 @@ function straightStrapGeometry(isTop: boolean): THREE.ExtrudeGeometry {
   return geo;
 }
 
-/** Dark inset discs that read as the strap adjustment holes. */
-function StrapHoles({
-  points,
-}: {
-  points: { position: [number, number, number]; rotationX: number }[];
-}) {
+interface StrapHolePoint {
+  position: [number, number, number];
+  quaternion: [number, number, number, number];
+}
+
+/**
+ * Adjustment holes: recessed dark center with a slightly darker rim
+ * disc behind it, so they read as real punched holes with a shadowed
+ * edge rather than flat stickers.
+ */
+function StrapHoles({ points }: { points: StrapHolePoint[] }) {
   return (
     <group>
       {points.map((p, i) => (
-        <mesh key={i} position={p.position} rotation={[p.rotationX, 0, 0]}>
-          <circleGeometry args={[0.052, 20]} />
-          <meshStandardMaterial color="#3D5A7A" roughness={0.9} />
-        </mesh>
+        <group key={i} position={p.position} quaternion={p.quaternion}>
+          <mesh>
+            <circleGeometry args={[0.064, 24]} />
+            <meshStandardMaterial color="#5E8FC4" roughness={0.95} />
+          </mesh>
+          <mesh position={[0, 0, 0.0025]}>
+            <circleGeometry args={[0.05, 24]} />
+            <meshStandardMaterial color="#2E4A68" roughness={0.95} />
+          </mesh>
+        </group>
       ))}
     </group>
   );
 }
 
-/** Holes along the lower closed-loop strap outer surface. */
-function closedStrapHolePoints() {
-  const centerZ = -0.95;
-  const outerR = 1.42;
-  const pts: { position: [number, number, number]; rotationX: number }[] = [];
+/** Holes along the lower (free-end) arm outer surface, back quadrant to tip. */
+function closedStrapHolePoints(): StrapHolePoint[] {
+  const curve = armCurve(BOT_ARM_POINTS);
+  const pts: StrapHolePoint[] = [];
+  const zAxis = new THREE.Vector3(0, 0, 1);
   for (let i = 0; i < 8; i++) {
-    const a = THREE.MathUtils.degToRad(-98 - i * 9.5);
+    const t = 0.42 + i * 0.07;
+    const center = curve.getPointAt(t);
+    const outward = armOutward(curve, t, -1);
+    const thick = THREE.MathUtils.lerp(0.14, 0.095, Math.pow(t, 1.35));
+    const pos = center
+      .clone()
+      .add(outward.clone().multiplyScalar(thick / 2 + 0.003));
+    const q = new THREE.Quaternion().setFromUnitVectors(zAxis, outward);
     pts.push({
-      position: [
-        0,
-        (outerR + 0.004) * Math.sin(a),
-        centerZ + (outerR + 0.004) * Math.cos(a),
-      ],
-      rotationX: -a,
+      position: [pos.x, pos.y, pos.z],
+      quaternion: [q.x, q.y, q.z, q.w],
     });
   }
   return pts;
@@ -393,8 +495,8 @@ function WatchAssembly({
       glass: squircleSlab(1.46, 1.66, 0.31, 0.05, 0.02),
       back: squircleSlab(1.5, 1.7, 0.34, 0.16, 0.06),
       sensorPlate: squircleSlab(1.22, 1.42, 0.24, 0.07, 0.025),
-      topArc: strapArcGeometry(true, 1.33, 1.45, 0.8),
-      botArc: strapArcGeometry(false, 1.3, 1.42, 0.8),
+      topArc: strapRibbonGeometry(TOP_ARM_POINTS, 1, 0.84, 0.72, 0.14, 0.105, false),
+      botArc: strapRibbonGeometry(BOT_ARM_POINTS, -1, 0.84, 0.66, 0.14, 0.095, true),
       straightTop: straightStrapGeometry(true),
       straightBot: straightStrapGeometry(false),
     }),
@@ -498,7 +600,15 @@ function WatchAssembly({
   });
 
   const strapMat = (
-    <meshStandardMaterial color={STRAP_BLUE} roughness={0.9} metalness={0} envMapIntensity={0.35} />
+    <meshPhysicalMaterial
+      color={STRAP_BLUE}
+      roughness={0.88}
+      metalness={0}
+      envMapIntensity={0.32}
+      sheen={0.35}
+      sheenRoughness={0.7}
+      sheenColor="#BFDBFE"
+    />
   );
   const silverMat = (
     <meshStandardMaterial
@@ -546,7 +656,7 @@ function WatchAssembly({
           ? [-0.95, 0.2, 0]
           : bandOpen
             ? [0.02, -0.18, 0]
-            : [0.03, -0.14, 0]
+            : [0.05, -0.5, 0]
       }
       position={exploded ? [0, 0, 0] : [0, 0, 0.35]}
       scale={exploded ? 0.76 : bandOpen ? 0.66 : 1}
@@ -783,16 +893,26 @@ function WatchAssembly({
           <group scale={exploded ? [0.68, 0.68, 0.68] : [1, 1, 1]}>
             {/* Top arm */}
             <mesh geometry={geos.topArc}>{strapMat}</mesh>
-            {/* Keeper loop sleeve hiding the clasp, at the back of the loop */}
-            <RoundedBox args={[0.9, 0.3, 0.3]} radius={0.08} position={[0, 0.06, -2.38]}>
-              <meshStandardMaterial
+            {/* Keeper loop sleeve around BOTH overlapping arms at the
+                clasp, on the far side of the teardrop loop */}
+            <RoundedBox
+              args={[0.94, 0.38, 0.42]}
+              radius={0.11}
+              position={[0, 0.08, -2.01]}
+              rotation={[0.05, 0, 0]}
+            >
+              <meshPhysicalMaterial
                 color={STRAP_BLUE_DARK}
-                roughness={0.82}
+                roughness={0.85}
                 metalness={0}
+                envMapIntensity={0.32}
+                sheen={0.3}
+                sheenRoughness={0.7}
+                sheenColor="#BFDBFE"
               />
             </RoundedBox>
             {/* Clasp pin glimpsed in the keeper slot */}
-            <mesh position={[0, 0.06, -2.24]} rotation={[0, 0, Math.PI / 2]}>
+            <mesh position={[0, 0.08, -2.23]} rotation={[0, 0, Math.PI / 2]}>
               <cylinderGeometry args={[0.045, 0.045, 0.3, 16]} />
               <meshStandardMaterial
                 color={
@@ -856,7 +976,7 @@ function WatchAssembly({
                     number,
                     number,
                   ],
-                  rotationX: 0,
+                  quaternion: [0, 0, 0, 1] as [number, number, number, number],
                 }))}
               />
               {!tamperIntact && (
