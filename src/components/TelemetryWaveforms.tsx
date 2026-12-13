@@ -158,7 +158,7 @@ export function TelemetryWaveforms({
             Wrist motion force
           </span>
           <span className="tabular-nums font-semibold text-[#111827]">
-            {imuAccelG.toFixed(2)} g
+            {(imuAccelG * 9.81).toFixed(1)} m/s²
           </span>
         </div>
         <canvas

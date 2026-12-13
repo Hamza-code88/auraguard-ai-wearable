@@ -72,7 +72,21 @@ export default function SafeZoneMap({
     markerRef.current.setStyle({
       fillColor: pinColor,
     });
-    mapRef.current.panTo([lat, lng], { animate: true, duration: 0.5 });
+    if (insideSafeZone) {
+      mapRef.current.setView([SAFE_ZONE_CENTER.lat, SAFE_ZONE_CENTER.lng], 16, {
+        animate: true,
+      });
+    } else {
+      const bounds = L.latLngBounds([
+        [SAFE_ZONE_CENTER.lat, SAFE_ZONE_CENTER.lng],
+        [lat, lng],
+      ]).pad(0.35);
+      mapRef.current.fitBounds(bounds, {
+        padding: [28, 28],
+        maxZoom: 16,
+        animate: true,
+      });
+    }
   }, [lat, lng, insideSafeZone, isCritical]);
 
   return (

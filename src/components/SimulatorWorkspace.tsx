@@ -29,7 +29,10 @@ import {
   UNVERIFIED_ZONE_COORDS,
 } from "@/lib/scenarios";
 import { getSupabaseClient } from "@/lib/supabase";
-import { updateSimulatorSyncState } from "@/lib/simulatorSync";
+import {
+  subscribeSimulatorSyncState,
+  updateSimulatorSyncState,
+} from "@/lib/simulatorSync";
 import type {
   IncidentAlert,
   MotionBridgePacket,
@@ -104,10 +107,24 @@ export function SimulatorWorkspace() {
     null
   );
   const [incidents, setIncidents] = useState<IncidentAlert[]>([]);
+  const [incidentsLoading, setIncidentsLoading] = useState<boolean>(true);
 
   useEffect(() => {
     updateSimulatorSyncState({ scenarioId, insideSafeZone, strapLocked });
   }, [scenarioId, insideSafeZone, strapLocked]);
+
+  useEffect(() => {
+    return subscribeSimulatorSyncState((next) => {
+      if (next.scenarioId !== scenarioId) {
+        const meta =
+          SCENARIOS.find((s) => s.id === next.scenarioId) ?? SCENARIOS[0];
+        setPhoneOverride(null);
+        setScenarioId(meta.id);
+        setInsideSafeZone(meta.defaultInsideSafeZone);
+        setStrapLocked(meta.defaultStrapLocked);
+      }
+    });
+  }, [scenarioId]);
 
   const sessionId = useMemo(
     () => `AG-${Math.random().toString(36).slice(2, 7).toUpperCase()}`,
@@ -213,6 +230,8 @@ export function SimulatorWorkspace() {
           created_at: new Date().toISOString(),
         };
 
+        setIncidents((prev) => [alertRecord, ...prev].slice(0, 20));
+
         const resInc = await fetch("/api/incidents", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -225,15 +244,14 @@ export function SimulatorWorkspace() {
           };
           if (savedJson.incident) {
             persistedRecord = savedJson.incident;
+            setIncidents((prev) =>
+              prev.map((item) =>
+                item.id === alertRecord.id ? persistedRecord : item
+              )
+            );
           }
         }
 
-        setIncidents((prev) =>
-          [
-            persistedRecord,
-            ...prev.filter((item) => item.id !== persistedRecord.id),
-          ].slice(0, 20)
-        );
         broadcastRef.current?.postMessage({
           type: "INCIDENT_ADDED",
           incident: persistedRecord,
@@ -307,6 +325,10 @@ export function SimulatorWorkspace() {
         if (active) {
           setIncidents([]);
         }
+      } finally {
+        if (active) {
+          setIncidentsLoading(false);
+        }
       }
     })();
 
@@ -318,11 +340,12 @@ export function SimulatorWorkspace() {
           const packet = payload as MotionBridgePacket;
           setPhoneConnected(true);
           setPhoneOverride(packet);
-          if (packet.twistDetected) {
-            setScenarioId("silent_wrist_sos");
+          if (packet.scenarioId) {
+            handleSelectScenario(packet.scenarioId);
+          } else if (packet.twistDetected) {
+            handleSelectScenario("silent_wrist_sos");
           } else if (packet.shakeDetected) {
-            setScenarioId("bad_touch_panic");
-            setInsideSafeZone(false);
+            handleSelectScenario("bad_touch_panic");
           }
           if (phoneTimeoutRef.current) clearTimeout(phoneTimeoutRef.current);
           phoneTimeoutRef.current = setTimeout(() => {
@@ -375,11 +398,12 @@ export function SimulatorWorkspace() {
 
           setPhoneConnected(true);
           setPhoneOverride(packet);
-          if (packet.twistDetected) {
-            setScenarioId("silent_wrist_sos");
+          if (packet.scenarioId) {
+            handleSelectScenario(packet.scenarioId);
+          } else if (packet.twistDetected) {
+            handleSelectScenario("silent_wrist_sos");
           } else if (packet.shakeDetected) {
-            setScenarioId("bad_touch_panic");
-            setInsideSafeZone(false);
+            handleSelectScenario("bad_touch_panic");
           }
           if (phoneTimeoutRef.current) clearTimeout(phoneTimeoutRef.current);
           phoneTimeoutRef.current = setTimeout(() => {
@@ -851,7 +875,11 @@ export function SimulatorWorkspace() {
             </div>
 
             <div className="mt-2.5 max-h-[200px] space-y-2.5 overflow-y-auto pr-1">
-              {incidents.length === 0 ? (
+              {incidentsLoading ? (
+                <div className="rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] px-4 py-3.5 text-[13px] text-[#64748B]">
+                  Loading alert log...
+                </div>
+              ) : incidents.length === 0 ? (
                 <div className="flex items-center gap-2.5 rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] px-4 py-3.5 text-[13px] text-[#64748B]">
                   <CheckCircle2 className="h-4 w-4 text-[#10B981]" />
                   <span>
@@ -865,26 +893,41 @@ export function SimulatorWorkspace() {
                   </span>
                 </div>
               ) : (
-                incidents.map((inc) => (
-                  <div
-                    key={inc.id}
-                    className="rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] p-3.5"
-                  >
-                    <div className="flex items-center justify-between gap-2 text-[11px]">
-                      <span className="font-semibold text-[#EF4444]">
-                        {inc.event_type} (Score {inc.threat_score}/100)
-                      </span>
-                      <span className="rounded-full border border-[#E5E7EB] bg-white px-2 py-0.5 text-[10px] font-medium text-[#64748B]">
-                        {inc.triage_provider === "local-fallback"
-                          ? "Built-in summary"
-                          : inc.triage_provider}
-                      </span>
+                incidents.map((inc) => {
+                  const formattedTime = new Date(
+                    inc.created_at
+                  ).toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    second: "2-digit",
+                    hour12: false,
+                  });
+                  return (
+                    <div
+                      key={inc.id}
+                      className="rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] p-3.5"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className="font-semibold text-[#EF4444]">
+                          {inc.event_type} (Score {inc.threat_score}/100)
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono tabular-nums text-[10px] text-[#64748B]">
+                            {formattedTime}
+                          </span>
+                          <span className="rounded-full border border-[#E5E7EB] bg-white px-2 py-0.5 text-[10px] font-medium text-[#64748B]">
+                            {inc.triage_provider === "local-fallback"
+                              ? "Built-in summary"
+                              : inc.triage_provider}
+                          </span>
+                        </div>
+                      </div>
+                      <p className="mt-1.5 text-[13px] leading-relaxed text-[#0F172A]">
+                        {inc.ai_summary}
+                      </p>
                     </div>
-                    <p className="mt-1.5 text-[13px] leading-relaxed text-[#0F172A]">
-                      {inc.ai_summary}
-                    </p>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           </div>

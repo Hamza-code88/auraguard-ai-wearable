@@ -102,5 +102,6 @@ export interface MotionBridgePacket {
   gyroDegPerSec: number;
   twistDetected: boolean;
   shakeDetected: boolean;
+  scenarioId?: ScenarioId;
   timestamp: number;
 }

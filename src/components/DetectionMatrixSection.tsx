@@ -1,16 +1,30 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Activity, Droplets, MapPin, Move } from "lucide-react";
 import { DETECTION_TIERS } from "@/lib/config";
+import { subscribeSimulatorSyncState } from "@/lib/simulatorSync";
+import type { ScenarioId } from "@/lib/types";
 
 const SPRING_FLUID = { type: "spring" as const, bounce: 0, duration: 0.34 };
 
+function mapScenarioToTierId(scenarioId: ScenarioId): string {
+  if (scenarioId === "normal_walk") return DETECTION_TIERS[0].id;
+  if (scenarioId === "park_running") return DETECTION_TIERS[1].id;
+  return DETECTION_TIERS[3].id;
+}
+
 export function DetectionMatrixSection() {
   const [selectedTierId, setSelectedTierId] = useState<string>(
-    DETECTION_TIERS[1].id
+    DETECTION_TIERS[0].id
   );
+
+  useEffect(() => {
+    return subscribeSimulatorSyncState((next) => {
+      setSelectedTierId(mapScenarioToTierId(next.scenarioId));
+    });
+  }, []);
 
   const active =
     DETECTION_TIERS.find((tier) => tier.id === selectedTierId) ??
@@ -133,7 +147,7 @@ export function DetectionMatrixSection() {
                       className="h-4 w-4 text-[#0EA5E9]"
                       strokeWidth={1.75}
                     />
-                    <span>Heart rate &amp; beat gap</span>
+                    <span>Heart rate &amp; HRV (RMSSD)</span>
                   </div>
                   <p className="mt-2 text-[14px] leading-snug text-[#0F172A]">
                     {active.ppg}

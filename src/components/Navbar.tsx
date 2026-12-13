@@ -16,7 +16,7 @@ export function Navbar() {
           href="/"
           className="tactile-btn inline-flex items-center rounded-xl py-1 text-[#0F172A]"
         >
-          <AuraGuardWordmark heightClass="h-[30px]" textClassName="text-[20px]" />
+          <AuraGuardWordmark heightClass="h-[32px]" textClassName="text-[21px]" />
         </Link>
 
         <nav

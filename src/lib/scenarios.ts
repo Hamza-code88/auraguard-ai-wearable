@@ -149,20 +149,17 @@ export function generateScenarioSample(
       break;
 
     case "bad_touch_panic": {
-      const inFreezePhase = tick % 16 >= 5;
       sample = {
         timestamp: Date.now(),
-        bpm: Math.round(154 + jitter * 4),
+        bpm: Math.round(154 + jitter * 3),
         hrvMs: Math.round(16 + Math.abs(jitter) * 2),
-        gsrUs: Number((14.9 + Math.abs(Math.sin(tick * 0.5)) * 1.4).toFixed(2)),
+        gsrUs: Number((15.1 + Math.abs(Math.sin(tick * 0.5)) * 1.1).toFixed(2)),
         gsrSlopePerSec: 2.85,
-        imuAccelG: inFreezePhase
-          ? Number((0.99 + jitter * 0.02).toFixed(2))
-          : Number((3.4 + Math.abs(Math.sin(tick * 3.1)) * 1.4).toFixed(2)),
-        imuGyroDegPerSec: inFreezePhase ? 8 : 340,
+        imuAccelG: Number((1.0 + Math.abs(jitter) * 0.04).toFixed(2)),
+        imuGyroDegPerSec: 12,
         imuPeriodicityScore: 0.08,
-        imuJerkScore: inFreezePhase ? 0.42 : 0.92,
-        imuFreezeScore: inFreezePhase ? 0.9 : 0.25,
+        imuJerkScore: 0.18,
+        imuFreezeScore: 0.92,
         wristTwistCount: 0,
         insideSafeZone,
         tamperLoopIntact: true,
@@ -213,8 +210,8 @@ export function generateScenarioSample(
     default:
       sample = {
         timestamp: Date.now(),
-        bpm: Math.round(84 + Math.sin(tick * 0.3) * 2),
-        hrvMs: Math.round(64 + Math.cos(tick * 0.25) * 2),
+        bpm: 84,
+        hrvMs: 64,
         gsrUs: Number((2.1 + Math.sin(tick * 0.2) * 0.1).toFixed(2)),
         gsrSlopePerSec: 0.04,
         imuAccelG: Number((1.05 + Math.abs(Math.sin(tick * 0.8)) * 0.15).toFixed(2)),

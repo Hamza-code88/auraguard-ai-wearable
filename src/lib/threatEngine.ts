@@ -95,18 +95,36 @@ export function runNeuralClassifier(
     return e;
   });
 
-  // Cap single-class display probabilities below 0.99 so UI never claims 100% perfection
-  const rawProbs = exps.map((e) => e / expSum);
-  const pSafe = Number(clamp(rawProbs[0], 0.01, 0.98).toFixed(4));
-  const pPlay = Number(clamp(rawProbs[1], 0.01, 0.98).toFixed(4));
-  const pPre = Number(clamp(rawProbs[2], 0.01, 0.98).toFixed(4));
-  const pCrit = Number(clamp(rawProbs[3], 0.01, 0.98).toFixed(4));
+  // Normalize integer percentages to sum to exactly 100%, capped below 98%
+  const rawProbs = exps.map((e) => clamp(e / expSum, 0.01, 0.97));
+  const rawSum = rawProbs.reduce((acc, v) => acc + v, 0);
+  const scaled = rawProbs.map((v) => (v / rawSum) * 100);
+  const floors = scaled.map((v) => Math.max(1, Math.min(97, Math.floor(v))));
+  let remainder = 100 - floors.reduce((acc, v) => acc + v, 0);
+  const order = scaled
+    .map((v, idx) => ({ idx, frac: v - floors[idx] }))
+    .sort((a, b) => b.frac - a.frac);
+  for (let i = 0; i < order.length && remainder !== 0; i++) {
+    const idx = order[i].idx;
+    if (remainder > 0 && floors[idx] < 97) {
+      floors[idx] += 1;
+      remainder -= 1;
+    } else if (remainder < 0 && floors[idx] > 1) {
+      floors[idx] -= 1;
+      remainder += 1;
+    }
+  }
 
-  const maxProb = Math.max(pSafe, pPlay, pPre, pCrit);
+  const pSafe = Number((floors[0] / 100).toFixed(2));
+  const pPlay = Number((floors[1] / 100).toFixed(2));
+  const pPre = Number((floors[2] / 100).toFixed(2));
+  const pCrit = Number((floors[3] / 100).toFixed(2));
+
+  const maxPct = Math.max(...floors);
 
   return {
     modelName,
-    confidencePct: Math.min(98, Math.round(maxProb * 100)),
+    confidencePct: Math.min(97, maxPct),
     validationAccuracyPct: Number((validationAccuracy * 100).toFixed(1)),
     totalSamples: totalSamples ?? 2400,
     probabilities: {

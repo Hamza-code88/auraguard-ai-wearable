@@ -248,7 +248,7 @@ export async function executeAgentNetworkInBrowser(params: {
     role: "Sensor publisher",
     status: "executed",
     durationMs: Math.max(1, Math.round(performance.now() - t1)),
-    summary: `Published ${sensorOut.sample.bpm} BPM, ${sensorOut.sample.hrvMs} ms beat gap, and ${sensorOut.sample.gsrUs} uS sweat near ${sensorOut.coords.zoneLabel}.`,
+    summary: `Published ${sensorOut.sample.bpm} BPM, ${sensorOut.sample.hrvMs} ms HRV (RMSSD), and ${sensorOut.sample.gsrUs} uS sweat near ${sensorOut.coords.zoneLabel}.`,
     payload: sensorOut as unknown as Record<string, unknown>,
   });
 

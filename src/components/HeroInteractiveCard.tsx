@@ -1,11 +1,16 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { ArrowRight, Lock, MapPin, Move } from "lucide-react";
 import { APP_NAME } from "@/lib/config";
-import { getCanonicalScenarioSnapshot } from "@/lib/scenarios";
+import { getCanonicalScenarioSnapshot, SCENARIOS } from "@/lib/scenarios";
+import {
+  getSimulatorSyncState,
+  subscribeSimulatorSyncState,
+  updateSimulatorSyncState,
+} from "@/lib/simulatorSync";
 import type { ScenarioId } from "@/lib/types";
 
 const AuraWatch3D = dynamic(
@@ -28,7 +33,25 @@ const HERO_SCENARIO_IDS: ScenarioId[] = [
 ];
 
 export function HeroInteractiveCard() {
-  const [selectedId, setSelectedId] = useState<ScenarioId>("normal_walk");
+  const [selectedId, setSelectedId] = useState<ScenarioId>(
+    () => getSimulatorSyncState().scenarioId
+  );
+
+  useEffect(() => {
+    return subscribeSimulatorSyncState((next) => {
+      setSelectedId(next.scenarioId);
+    });
+  }, []);
+
+  const handleSelectHeroScenario = (id: ScenarioId) => {
+    const meta = SCENARIOS.find((s) => s.id === id) ?? SCENARIOS[0];
+    setSelectedId(meta.id);
+    updateSimulatorSyncState({
+      scenarioId: meta.id,
+      insideSafeZone: meta.defaultInsideSafeZone,
+      strapLocked: meta.defaultStrapLocked,
+    });
+  };
 
   // Single source of truth shared with SimulatorWorkspace
   const snapshot = useMemo(
@@ -68,7 +91,7 @@ export function HeroInteractiveCard() {
               type="button"
               role="tab"
               aria-selected={isSelected}
-              onClick={() => setSelectedId(id)}
+              onClick={() => handleSelectHeroScenario(id)}
               className={`tactile-btn relative rounded-[10px] px-2.5 py-2 text-[12px] font-medium ${
                 isSelected
                   ? "text-[#0F172A]"
@@ -132,7 +155,7 @@ export function HeroInteractiveCard() {
 
           <div className="rounded-[14px] border border-[#E5E7EB] bg-[#FAFAFA] p-3.5">
             <span className="text-[11px] font-medium text-[#64748B]">
-              Beat gap / Sweat
+              HRV (RMSSD) / Sweat
             </span>
             <p className="font-mono tabular-nums mt-1 text-[14px] leading-tight font-semibold text-[#0F172A]">
               {sample.hrvMs}ms / {sample.gsrUs}µS
@@ -154,7 +177,7 @@ export function HeroInteractiveCard() {
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-1 text-[12px] text-[#475569]">
         <span className="inline-flex items-center gap-1.5">
           <Move className="h-3.5 w-3.5 text-[#64748B]" />
-          {sample.imuAccelG.toFixed(2)} g
+          {(sample.imuAccelG * 9.81).toFixed(1)} m/s²
         </span>
         <span className="inline-flex items-center gap-1.5">
           <MapPin className="h-3.5 w-3.5 text-[#0EA5E9]" />

@@ -1,13 +1,13 @@
 import { APP_NAME } from "@/lib/config";
 
 export function AuraGuardWatchMark({
-  className = "h-[30px] w-auto",
+  className = "h-[32px] w-auto",
 }: {
   className?: string;
 }) {
   return (
     <svg
-      viewBox="4 2 56 60"
+      viewBox="9 2 46 60"
       fill="none"
       aria-hidden="true"
       className={className}
@@ -58,8 +58,8 @@ export function AuraGuardWatchMark({
 }
 
 export function AuraGuardWordmark({
-  heightClass = "h-[30px]",
-  textClassName = "text-[20px]",
+  heightClass = "h-[32px]",
+  textClassName = "text-[21px]",
 }: {
   heightClass?: string;
   textClassName?: string;
@@ -79,17 +79,17 @@ export function AuraGuardWordmark({
 
   return (
     <span
-      className="inline-flex items-center gap-[3px] select-none"
+      className="inline-flex items-center select-none"
       aria-label={APP_NAME}
     >
       <span
-        className={`${textClassName} leading-[0.82] font-extrabold tracking-[0.01em] text-[#0E172A]`}
+        className={`${textClassName} mr-[6px] leading-[0.82] font-extrabold tracking-[0.02em] text-[#0E172A]`}
       >
         AURA
       </span>
       <AuraGuardWatchMark className={`${heightClass} w-auto shrink-0`} />
       <span
-        className={`${textClassName} leading-[0.82] font-extrabold tracking-[0.01em] text-[#0E172A]`}
+        className={`${textClassName} ml-[2px] leading-[0.82] font-extrabold tracking-[0.02em] text-[#0E172A]`}
       >
         UARD
       </span>

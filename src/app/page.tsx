@@ -460,13 +460,24 @@ export default function HomePage() {
 
       <footer className="border-t border-[#E5E7EB] bg-[#FAFAFA] py-10">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-6 text-[13px] text-[#64748B] sm:flex-row sm:items-center">
-          <AuraGuardWordmark heightClass="h-[22px]" textClassName="text-[17px]" />
-          <p className="flex items-center gap-1.5 text-[12px] text-[#64748B]">
-            <Lock className="h-3.5 w-3.5" />
-            <span>
-              Interactive software simulator and hardware plan. Physical bench
-              prototype comes in Phase 2.
-            </span>
+          <AuraGuardWordmark heightClass="h-[26px]" textClassName="text-[17px]" />
+          <nav
+            aria-label="Footer"
+            className="flex flex-wrap items-center gap-5 text-[13px] font-medium text-[#475569]"
+          >
+            <a href="#live-simulator" className="hover:text-[#0F172A]">
+              Simulator
+            </a>
+            <a href="#agent-network" className="hover:text-[#0F172A]">
+              Agents
+            </a>
+            <a href="#hardware-arch" className="hover:text-[#0F172A]">
+              Hardware
+            </a>
+          </nav>
+          <p className="text-[12px] text-[#64748B]">
+            © {new Date().getFullYear()} {APP_NAME}. Software simulator &amp;
+            hardware plan.
           </p>
         </div>
       </footer>
