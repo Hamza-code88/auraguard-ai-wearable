@@ -132,8 +132,8 @@ export function generateScenarioSample(
     case "park_running":
       sample = {
         timestamp: Date.now(),
-        bpm: Math.round(136 + Math.sin(tick * 0.4) * 4),
-        hrvMs: Math.round(48 + Math.cos(tick * 0.3) * 3),
+        bpm: 136,
+        hrvMs: 48,
         gsrUs: Number((5.2 + Math.sin(tick * 0.15) * 0.3).toFixed(2)),
         gsrSlopePerSec: 0.25,
         imuAccelG: Number((1.85 + Math.abs(Math.sin(tick * 1.6)) * 1.1).toFixed(2)),
@@ -151,8 +151,8 @@ export function generateScenarioSample(
     case "bad_touch_panic": {
       sample = {
         timestamp: Date.now(),
-        bpm: Math.round(154 + jitter * 3),
-        hrvMs: Math.round(16 + Math.abs(jitter) * 2),
+        bpm: 154,
+        hrvMs: 16,
         gsrUs: Number((15.1 + Math.abs(Math.sin(tick * 0.5)) * 1.1).toFixed(2)),
         gsrSlopePerSec: 2.85,
         imuAccelG: Number((1.0 + Math.abs(jitter) * 0.04).toFixed(2)),

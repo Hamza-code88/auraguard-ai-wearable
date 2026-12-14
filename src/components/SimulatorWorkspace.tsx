@@ -108,6 +108,84 @@ export function SimulatorWorkspace() {
   );
   const [incidents, setIncidents] = useState<IncidentAlert[]>([]);
   const [incidentsLoading, setIncidentsLoading] = useState<boolean>(true);
+  const [baseCenter, setBaseCenter] = useState<{
+    lat: number;
+    lng: number;
+    name: string;
+    isLiveGps: boolean;
+  }>({
+    lat: SAFE_ZONE_CENTER.lat,
+    lng: SAFE_ZONE_CENTER.lng,
+    name: SAFE_ZONE_CENTER.name,
+    isLiveGps: false,
+  });
+  const [gpsNotice, setGpsNotice] = useState<string>("");
+  const [locating, setLocating] = useState<boolean>(false);
+
+  const fetchIpLocationFallback = useCallback(async (showFeedback: boolean) => {
+    try {
+      const res = await fetch("/api/location", { cache: "no-store" });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          lat: number | null;
+          lng: number | null;
+          city: string | null;
+        };
+        if (typeof data.lat === "number" && typeof data.lng === "number") {
+          setBaseCenter({
+            lat: data.lat,
+            lng: data.lng,
+            name: data.city ? `${data.city} Safe Zone` : "Your Safe Zone",
+            isLiveGps: true,
+          });
+          setGpsNotice(
+            data.city ? `Detected location: ${data.city}` : "Live location active"
+          );
+          setLocating(false);
+          return true;
+        }
+      }
+    } catch {
+      // Ignore fallback error
+    }
+    setLocating(false);
+    if (showFeedback) {
+      setGpsNotice("Location unavailable on device (using Karachi)");
+    }
+    return false;
+  }, []);
+
+  const requestRealLocation = useCallback(
+    (showFeedback = false) => {
+      if (showFeedback) {
+        setLocating(true);
+        setGpsNotice("Detecting your location...");
+      }
+      if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
+        void fetchIpLocationFallback(showFeedback);
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          setLocating(false);
+          setGpsNotice("");
+          setBaseCenter({
+            lat: Number(pos.coords.latitude.toFixed(5)),
+            lng: Number(pos.coords.longitude.toFixed(5)),
+            name: "Your Safe Zone",
+            isLiveGps: true,
+          });
+        },
+        () => {
+          void fetchIpLocationFallback(showFeedback);
+        },
+        { enableHighAccuracy: false, timeout: 4500, maximumAge: 60000 }
+      );
+    },
+    [fetchIpLocationFallback]
+  );
+
+  // Keep Pakistan Safe Zone on initial load; only query device GPS when user clicks "Use my location"
 
   useEffect(() => {
     updateSimulatorSyncState({ scenarioId, insideSafeZone, strapLocked });
@@ -266,13 +344,17 @@ export function SimulatorWorkspace() {
   const activeCoords = useMemo(() => {
     if (insideSafeZone) {
       return {
-        lat: SAFE_ZONE_CENTER.lat + 0.0001,
-        lng: SAFE_ZONE_CENTER.lng + 0.0001,
-        zoneLabel: SAFE_ZONE_CENTER.name,
+        lat: baseCenter.lat + 0.0001,
+        lng: baseCenter.lng + 0.0001,
+        zoneLabel: baseCenter.name,
       };
     }
-    return UNVERIFIED_ZONE_COORDS;
-  }, [insideSafeZone]);
+    return {
+      lat: baseCenter.lat + 0.0032,
+      lng: baseCenter.lng + 0.0035,
+      zoneLabel: UNVERIFIED_ZONE_COORDS.zoneLabel,
+    };
+  }, [insideSafeZone, baseCenter]);
 
   useEffect(() => {
     if (!assessment.eventType) {
@@ -578,7 +660,10 @@ export function SimulatorWorkspace() {
                 <MapPin className="h-3.5 w-3.5 text-[#10B981]" />
                 <span>
                   {insideSafeZone
-                    ? "Inside School Safe Zone"
+                    ? `Inside ${
+                        (SCENARIOS.find((s) => s.id === scenarioId) ?? SCENARIOS[0])
+                          .coords.zoneLabel
+                      }`
                     : "Outside Safe Zone"}
                 </span>
               </button>
@@ -847,14 +932,49 @@ export function SimulatorWorkspace() {
               </span>
             </div>
             <SafeZoneMap
+              centerLat={baseCenter.lat}
+              centerLng={baseCenter.lng}
               lat={activeCoords.lat}
               lng={activeCoords.lng}
               insideSafeZone={insideSafeZone}
               isCritical={isCritical}
             />
-            <p className="mt-1.5 text-[11px] text-[#64748B]">
-              Demo location: Karachi
-            </p>
+            <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#64748B]">
+              <span>
+                {gpsNotice
+                  ? gpsNotice
+                  : baseCenter.isLiveGps
+                    ? "Live device GPS"
+                    : "Demo location: Karachi"}
+              </span>
+              <div className="flex items-center gap-3">
+                {baseCenter.isLiveGps && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGpsNotice("");
+                      setBaseCenter({
+                        lat: SAFE_ZONE_CENTER.lat,
+                        lng: SAFE_ZONE_CENTER.lng,
+                        name: SAFE_ZONE_CENTER.name,
+                        isLiveGps: false,
+                      });
+                    }}
+                    className="font-medium text-[#64748B] hover:text-[#0F172A] hover:underline"
+                  >
+                    Reset demo
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={locating}
+                  onClick={() => requestRealLocation(true)}
+                  className="font-medium text-[#0EA5E9] hover:underline disabled:opacity-60"
+                >
+                  {locating ? "Locating..." : "Use my location"}
+                </button>
+              </div>
+            </div>
           </div>
 
           <div>

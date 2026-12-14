@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { SAFE_ZONE_CENTER } from "@/lib/scenarios";
 
 interface SafeZoneMapProps {
+  centerLat?: number;
+  centerLng?: number;
   lat: number;
   lng: number;
   insideSafeZone: boolean;
@@ -13,6 +15,8 @@ interface SafeZoneMapProps {
 }
 
 export default function SafeZoneMap({
+  centerLat = SAFE_ZONE_CENTER.lat,
+  centerLng = SAFE_ZONE_CENTER.lng,
   lat,
   lng,
   insideSafeZone,
@@ -20,30 +24,35 @@ export default function SafeZoneMap({
 }: SafeZoneMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
+  const tileLayerRef = useRef<L.TileLayer | null>(null);
+  const circleRef = useRef<L.Circle | null>(null);
   const markerRef = useRef<L.CircleMarker | null>(null);
+  const [layerMode, setLayerMode] = useState<"satellite" | "street">(
+    "satellite"
+  );
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
     const map = L.map(containerRef.current, {
-      center: [SAFE_ZONE_CENTER.lat, SAFE_ZONE_CENTER.lng],
+      center: [centerLat, centerLng],
       zoom: 16,
       zoomControl: false,
       attributionControl: false,
     });
 
-    // Clean OpenStreetMap tiles (zero API key watermark)
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-    }).addTo(map);
+    const tileLayer = L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      { maxZoom: 19 }
+    ).addTo(map);
 
     // Verified Safe Zone radius
-    L.circle([SAFE_ZONE_CENTER.lat, SAFE_ZONE_CENTER.lng], {
+    const circle = L.circle([centerLat, centerLng], {
       radius: SAFE_ZONE_CENTER.radiusMeters,
       color: "#10B981",
-      weight: 1.5,
+      weight: 2,
       fillColor: "#10B981",
-      fillOpacity: 0.1,
+      fillOpacity: 0.16,
     }).addTo(map);
 
     const marker = L.circleMarker([lat, lng], {
@@ -55,30 +64,44 @@ export default function SafeZoneMap({
     }).addTo(map);
 
     mapRef.current = map;
+    tileLayerRef.current = tileLayer;
+    circleRef.current = circle;
     markerRef.current = marker;
 
     return () => {
       map.remove();
       mapRef.current = null;
+      tileLayerRef.current = null;
+      circleRef.current = null;
       markerRef.current = null;
     };
   }, []);
 
   useEffect(() => {
-    if (!mapRef.current || !markerRef.current) return;
+    if (!tileLayerRef.current) return;
+    const url =
+      layerMode === "satellite"
+        ? "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+        : "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+    tileLayerRef.current.setUrl(url);
+  }, [layerMode]);
 
+  useEffect(() => {
+    if (!mapRef.current || !markerRef.current || !circleRef.current) return;
+
+    circleRef.current.setLatLng([centerLat, centerLng]);
     const pinColor = isCritical || !insideSafeZone ? "#EF4444" : "#10B981";
     markerRef.current.setLatLng([lat, lng]);
     markerRef.current.setStyle({
       fillColor: pinColor,
     });
     if (insideSafeZone) {
-      mapRef.current.setView([SAFE_ZONE_CENTER.lat, SAFE_ZONE_CENTER.lng], 16, {
+      mapRef.current.setView([centerLat, centerLng], 16, {
         animate: true,
       });
     } else {
       const bounds = L.latLngBounds([
-        [SAFE_ZONE_CENTER.lat, SAFE_ZONE_CENTER.lng],
+        [centerLat, centerLng],
         [lat, lng],
       ]).pad(0.35);
       mapRef.current.fitBounds(bounds, {
@@ -87,12 +110,35 @@ export default function SafeZoneMap({
         animate: true,
       });
     }
-  }, [lat, lng, insideSafeZone, isCritical]);
+  }, [centerLat, centerLng, lat, lng, insideSafeZone, isCritical]);
 
   return (
-    <div
-      ref={containerRef}
-      className="h-[210px] w-full overflow-hidden rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA]"
-    />
+    <div className="relative h-[210px] w-full overflow-hidden rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA]">
+      <div ref={containerRef} className="h-full w-full" />
+      <div className="absolute top-2.5 right-2.5 z-[400] inline-flex rounded-full border border-[#E5E7EB] bg-white/95 p-0.5 text-[11px] font-medium shadow-xs backdrop-blur-xs">
+        <button
+          type="button"
+          onClick={() => setLayerMode("satellite")}
+          className={`rounded-full px-2.5 py-0.5 transition-colors ${
+            layerMode === "satellite"
+              ? "bg-[#0F172A] text-white"
+              : "text-[#475569] hover:text-[#0F172A]"
+          }`}
+        >
+          Satellite
+        </button>
+        <button
+          type="button"
+          onClick={() => setLayerMode("street")}
+          className={`rounded-full px-2.5 py-0.5 transition-colors ${
+            layerMode === "street"
+              ? "bg-[#0F172A] text-white"
+              : "text-[#475569] hover:text-[#0F172A]"
+          }`}
+        >
+          Street
+        </button>
+      </div>
+    </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Smartphone, X } from "lucide-react";
 
@@ -21,6 +21,15 @@ export function QRMotionBridgeModal({
     if (typeof window === "undefined") return "";
     return `${window.location.origin}/bridge/${sessionId}`;
   }, [sessionId]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -62,9 +71,8 @@ export function QRMotionBridgeModal({
           </div>
 
           <p className="mt-3 text-[13px] leading-relaxed text-[#6B7280]">
-            Open this link on a phone on the same Wi-Fi network. Shake the
-            phone hard to test a struggle, or twist it three times to send a
-            silent SOS.
+            Open this link on any phone. Shake the phone hard to trigger a
+            silent SOS, or tap any scenario button to control the simulator.
           </p>
 
           {bridgeUrl && (

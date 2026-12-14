@@ -427,31 +427,48 @@ export default function HomePage() {
               </div>
             </div>
 
-            <div className="mt-8 flex flex-col items-start justify-between gap-4 rounded-[24px] border border-[#E5E7EB] bg-[#FAFAFA] p-6 sm:flex-row sm:items-center sm:p-8">
-              <div>
-                <h3 className="text-[18px] font-semibold tracking-tight text-[#0F172A]">
+            <div className="relative mt-8 overflow-hidden rounded-[24px] border border-[#E5E7EB] bg-[#FAFAFA] p-6 sm:p-10">
+              <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[64%] md:block">
+                <img
+                  src="/images/ready-to-test-watch.jpg"
+                  alt="AuraGuard watch danger alert notification"
+                  className="h-full w-full object-cover object-right"
+                />
+                <div className="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-[#FAFAFA] to-transparent" />
+              </div>
+
+              <div className="relative z-10 max-w-md">
+                <h3 className="text-[20px] font-semibold tracking-tight text-[#0F172A] sm:text-[22px]">
                   Ready to test the full safety loop?
                 </h3>
-                <p className="mt-1 text-[14px] text-[#475569]">
+                <p className="mt-2 text-[14px] leading-relaxed text-[#475569]">
                   Trigger Panic, Silent SOS, or Strap Cut in the 3D simulator
                   and inspect the 4-agent response.
                 </p>
+                <div className="mt-5 flex flex-wrap items-center gap-3">
+                  <a
+                    href="#live-simulator"
+                    className="tactile-btn inline-flex items-center gap-2 rounded-full bg-[#0F172A] px-5 py-2.5 text-[13.5px] font-medium text-white hover:bg-[#1E293B]"
+                  >
+                    <span>Run a Live Threat Scenario</span>
+                  </a>
+                  <a
+                    href="/agent-network.json"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="tactile-btn inline-flex items-center rounded-full border border-[#E5E7EB] bg-white px-4 py-2.5 text-[13.5px] font-medium text-[#0F172A] hover:border-[#CBD5E1]"
+                  >
+                    <span>Inspect agent-network.json</span>
+                  </a>
+                </div>
               </div>
-              <div className="flex flex-wrap items-center gap-3">
-                <a
-                  href="#live-simulator"
-                  className="tactile-btn inline-flex items-center gap-2 rounded-full bg-[#0F172A] px-5 py-2.5 text-[13.5px] font-medium text-white hover:bg-[#1E293B]"
-                >
-                  <span>Run a Live Threat Scenario</span>
-                </a>
-                <a
-                  href="/agent-network.json"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="tactile-btn inline-flex items-center rounded-full border border-[#E5E7EB] bg-white px-4 py-2.5 text-[13.5px] font-medium text-[#0F172A] hover:border-[#CBD5E1]"
-                >
-                  <span>Inspect agent-network.json</span>
-                </a>
+
+              <div className="mt-5 overflow-hidden rounded-2xl border border-[#E5E7EB] md:hidden">
+                <img
+                  src="/images/ready-to-test-watch.jpg"
+                  alt="AuraGuard watch danger alert notification"
+                  className="h-44 w-full object-cover object-right"
+                />
               </div>
             </div>
           </div>

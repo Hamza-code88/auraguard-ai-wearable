@@ -133,23 +133,17 @@ export function AgentNetworkSection() {
               Four agents run the safety pipeline live
             </h2>
             <p className="mt-3 max-w-prose text-[15.5px] leading-[1.6] text-[#475569]">
-              Real-time data from the watch flows left to right — sensing,
-              triage, alerting, and dispatch — with every step logged for
-              parents.
+              Data flows left to right from sensing and triage to parent alerts
+              and dispatch, with every step logged below.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 py-1.5 text-[12px] font-medium text-[#0F172A]">
-              <span className="h-2 w-2 rounded-full bg-[#10B981]" />
-              <span>All systems operational</span>
-            </span>
-
+          <div className="flex shrink-0 flex-row flex-wrap items-center gap-2 sm:flex-nowrap">
             <a
               href="/agent-network.json"
               target="_blank"
               rel="noreferrer"
-              className="tactile-btn inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3.5 py-1.5 text-[12.5px] font-medium text-[#0F172A] hover:border-[#CBD5E1]"
+              className="tactile-btn inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3.5 py-1.5 text-[12px] font-medium whitespace-nowrap text-[#0F172A] hover:border-[#CBD5E1]"
             >
               <span>agent-network.json</span>
               <ExternalLink className="h-3 w-3 text-[#0EA5E9]" />
@@ -158,7 +152,7 @@ export function AgentNetworkSection() {
             <button
               type="button"
               onClick={() => setShowOtari((s) => !s)}
-              className="tactile-btn inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3.5 py-1.5 text-[12.5px] font-medium text-[#0F172A] hover:border-[#CBD5E1]"
+              className="tactile-btn inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3.5 py-1.5 text-[12px] font-medium whitespace-nowrap text-[#0F172A] hover:border-[#CBD5E1]"
             >
               <Settings2 className="h-3.5 w-3.5 text-[#64748B]" />
               <span>AI Summary Settings (Optional)</span>
@@ -293,15 +287,8 @@ export function AgentNetworkSection() {
             </div>
 
             <div className="mt-4 flex items-center justify-between border-t border-[#F1F5F9] pt-2.5 text-[11px] text-[#64748B]">
-              <span className="inline-flex items-center gap-1.5">
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    runResult ? "bg-[#2563EB]" : "bg-[#10B981]"
-                  }`}
-                />
-                <span>{runResult ? "ran" : "idle"}</span>
-              </span>
               <span className="font-mono">sensor.stream</span>
+              {runResult && <span className="text-[#2563EB]">ran</span>}
             </div>
           </div>
 
@@ -372,15 +359,8 @@ export function AgentNetworkSection() {
             </div>
 
             <div className="mt-4 flex items-center justify-between border-t border-[#F1F5F9] pt-2.5 text-[11px] text-[#64748B]">
-              <span className="inline-flex items-center gap-1.5">
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    runResult ? "bg-[#D97706]" : "bg-[#10B981]"
-                  }`}
-                />
-                <span>{runResult ? "ran" : "idle"}</span>
-              </span>
               <span className="font-mono">triage.score</span>
+              {runResult && <span className="text-[#D97706]">ran</span>}
             </div>
           </div>
 
@@ -427,23 +407,12 @@ export function AgentNetworkSection() {
             </div>
 
             <div className="mt-4 flex items-center justify-between border-t border-[#F1F5F9] pt-2.5 text-[11px] text-[#64748B]">
-              <span className="inline-flex items-center gap-1.5">
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    parentStep?.status === "executed"
-                      ? "bg-[#7C3AED]"
-                      : "bg-[#10B981]"
-                  }`}
-                />
-                <span>
-                  {parentStep
-                    ? parentStep.status === "skipped"
-                      ? "standby"
-                      : "ran"
-                    : "idle"}
-                </span>
-              </span>
               <span className="font-mono">alert.parent</span>
+              {parentStep && (
+                <span className="text-[#7C3AED]">
+                  {parentStep.status === "skipped" ? "standby" : "ran"}
+                </span>
+              )}
             </div>
           </div>
 
@@ -496,23 +465,18 @@ export function AgentNetworkSection() {
             </div>
 
             <div className="mt-4 flex items-center justify-between border-t border-[#F1F5F9] pt-2.5 text-[11px] text-[#64748B]">
-              <span className="inline-flex items-center gap-1.5">
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    rescueStep?.status === "executed"
-                      ? "bg-[#EF4444]"
-                      : "bg-[#10B981]"
-                  }`}
-                />
-                <span>
-                  {rescueStep
-                    ? rescueStep.status === "skipped"
-                      ? "standby"
-                      : "dispatched"
-                    : "idle"}
-                </span>
-              </span>
               <span className="font-mono">rescue.dispatch</span>
+              {rescueStep && (
+                <span
+                  className={
+                    rescueStep.status === "executed"
+                      ? "text-[#EF4444]"
+                      : "text-[#64748B]"
+                  }
+                >
+                  {rescueStep.status === "skipped" ? "standby" : "dispatched"}
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -520,15 +484,9 @@ export function AgentNetworkSection() {
         {/* Live Run Log */}
         <div className="mt-5 rounded-[20px] border border-[#E5E7EB] bg-white p-5 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F1F5F9] pb-3">
-            <div className="flex items-center gap-2">
-              <span className="text-[14px] font-semibold text-[#0F172A]">
-                Live run log
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-semibold text-[#10B981]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
-                LIVE
-              </span>
-            </div>
+            <span className="text-[14px] font-semibold text-[#0F172A]">
+              Run log
+            </span>
             <span className="inline-flex items-center gap-1 text-[11px] text-[#64748B]">
               <Clock className="h-3 w-3" />
               <span>Last run · {nowTime}</span>
