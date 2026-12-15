@@ -288,11 +288,11 @@ function StrapHoles({ points }: { points: StrapHolePoint[] }) {
       {points.map((p, i) => (
         <group key={i} position={p.position} quaternion={p.quaternion}>
           <mesh>
-            <circleGeometry args={[0.09, 24]} />
+            <circleGeometry args={[0.075, 24]} />
             <meshStandardMaterial color="#4A7396" roughness={0.95} side={2} />
           </mesh>
           <mesh position={[0, 0, 0.004]}>
-            <circleGeometry args={[0.072, 24]} />
+            <circleGeometry args={[0.058, 24]} />
             <meshStandardMaterial color="#1B324E" roughness={0.95} side={2} />
           </mesh>
         </group>
@@ -306,8 +306,8 @@ function closedStrapHolePoints(): StrapHolePoint[] {
   const curve = armCurve(BOT_ARM_POINTS);
   const pts: StrapHolePoint[] = [];
   const zAxis = new THREE.Vector3(0, 0, 1);
-  for (let i = 0; i < 7; i++) {
-    const t = 0.05 + i * 0.04;
+  for (let i = 0; i < 5; i++) {
+    const t = 0.04 + i * 0.085;
     const center = curve.getPointAt(t);
     const outward = armOutward(curve, t, -1);
     const thick = THREE.MathUtils.lerp(0.14, 0.095, Math.pow(t, 1.35));
@@ -656,7 +656,7 @@ function WatchAssembly({
           ? [-0.95, 0.2, 0]
           : bandOpen
             ? [0.02, -0.18, 0]
-            : [0.05, -0.5, 0]
+            : [-0.22, -0.38, 0]
       }
       position={exploded ? [0, 0.35, 0] : [0, 0, 0.35]}
       scale={exploded ? 0.7 : bandOpen ? 0.66 : 1}
