@@ -288,12 +288,12 @@ function StrapHoles({ points }: { points: StrapHolePoint[] }) {
       {points.map((p, i) => (
         <group key={i} position={p.position} quaternion={p.quaternion}>
           <mesh>
-            <circleGeometry args={[0.082, 24]} />
-            <meshStandardMaterial color="#4A7396" roughness={0.95} />
+            <circleGeometry args={[0.09, 24]} />
+            <meshStandardMaterial color="#4A7396" roughness={0.95} side={2} />
           </mesh>
-          <mesh position={[0, 0, 0.0025]}>
-            <circleGeometry args={[0.066, 24]} />
-            <meshStandardMaterial color="#1B324E" roughness={0.95} />
+          <mesh position={[0, 0, 0.004]}>
+            <circleGeometry args={[0.072, 24]} />
+            <meshStandardMaterial color="#1B324E" roughness={0.95} side={2} />
           </mesh>
         </group>
       ))}
@@ -307,13 +307,13 @@ function closedStrapHolePoints(): StrapHolePoint[] {
   const pts: StrapHolePoint[] = [];
   const zAxis = new THREE.Vector3(0, 0, 1);
   for (let i = 0; i < 7; i++) {
-    const t = 0.1 + i * 0.05;
+    const t = 0.05 + i * 0.04;
     const center = curve.getPointAt(t);
     const outward = armOutward(curve, t, -1);
     const thick = THREE.MathUtils.lerp(0.14, 0.095, Math.pow(t, 1.35));
     const pos = center
       .clone()
-      .add(outward.clone().multiplyScalar(thick / 2 + 0.007));
+      .add(outward.clone().multiplyScalar(thick / 2 + 0.035));
     const q = new THREE.Quaternion().setFromUnitVectors(zAxis, outward);
     pts.push({
       position: [pos.x, pos.y, pos.z],
