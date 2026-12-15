@@ -17,8 +17,23 @@ export default function PhoneMotionBridgePage({
   const [accelG, setAccelG] = useState(1.0);
   const [confirmation, setConfirmation] = useState<string | null>(null);
   const [statusText, setStatusText] = useState(
-    "Tap Enable Motion Sensors and shake your phone for Silent SOS, or trigger any scenario below."
+    "Tap Enable Motion + Live Location and shake your phone for Silent SOS, or trigger any scenario below."
   );
+  const [locationStatus, setLocationStatus] = useState<string>(
+    "Live location: not started yet"
+  );
+  const [locationDenied, setLocationDenied] = useState(false);
+  const lastLocationRef = useRef<{
+    lat: number;
+    lng: number;
+    accuracyMeters: number;
+  } | null>(null);
+  const lastLocationSentRef = useRef<{
+    time: number;
+    lat: number;
+    lng: number;
+  } | null>(null);
+  const geoWatchIdRef = useRef<number | null>(null);
   const twistPeakTimesRef = useRef<number[]>([]);
   const channelRef = useRef<ReturnType<
     NonNullable<ReturnType<typeof getSupabaseClient>>["channel"]
@@ -35,7 +50,20 @@ export default function PhoneMotionBridgePage({
     };
   }, [sessionId]);
 
+  useEffect(() => {
+    return () => {
+      if (geoWatchIdRef.current !== null && "geolocation" in navigator) {
+        navigator.geolocation.clearWatch(geoWatchIdRef.current);
+      }
+    };
+  }, []);
+
   const sendPacket = (packet: MotionBridgePacket) => {
+    // Attach the latest known phone GPS to every packet so the desktop
+    // map follows the phone even between throttled location updates.
+    if (packet.lat === undefined && lastLocationRef.current) {
+      packet = { ...packet, ...lastLocationRef.current };
+    }
     if (channelRef.current) {
       void channelRef.current.send({
         type: "broadcast",
@@ -50,78 +78,140 @@ export default function PhoneMotionBridgePage({
     });
   };
 
+  const startLiveLocation = () => {
+    if (!("geolocation" in navigator)) {
+      setLocationDenied(true);
+      setLocationStatus(
+        "Live location: unavailable on this device. Motion and scenarios still work."
+      );
+      return;
+    }
+    setLocationDenied(false);
+    setLocationStatus("Live location: waiting for GPS permission...");
+    if (geoWatchIdRef.current !== null) {
+      navigator.geolocation.clearWatch(geoWatchIdRef.current);
+    }
+    geoWatchIdRef.current = navigator.geolocation.watchPosition(
+      (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lng = Number(pos.coords.longitude.toFixed(6));
+        const accuracyMeters = Math.round(pos.coords.accuracy);
+        lastLocationRef.current = { lat, lng, accuracyMeters };
+        setLocationStatus(
+          `Live location: sharing \u00b1${accuracyMeters}m accuracy`
+        );
+
+        // Throttle: first fix immediately, then at most every 3s,
+        // or sooner if the phone moved more than ~15m.
+        const now = Date.now();
+        const last = lastLocationSentRef.current;
+        const movedMeters = last
+          ? Math.hypot(
+              (lat - last.lat) * 111_320,
+              (lng - last.lng) * 111_320 * Math.cos((lat * Math.PI) / 180)
+            )
+          : Infinity;
+        if (last && now - last.time < 3000 && movedMeters < 15) return;
+        lastLocationSentRef.current = { time: now, lat, lng };
+        sendPacket({
+          sessionId,
+          accelG: 1,
+          gyroDegPerSec: 0,
+          twistDetected: false,
+          shakeDetected: false,
+          lat,
+          lng,
+          accuracyMeters,
+          locationOnly: true,
+          timestamp: now,
+        });
+      },
+      () => {
+        // Denied/unavailable location must never break motion/scenarios.
+        setLocationDenied(true);
+        setLocationStatus(
+          "Live location: permission denied. Motion and scenarios still work; desktop keeps the demo map."
+        );
+      },
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+    );
+  };
+
   const enableSensors = async () => {
+    let motionDenied = false;
     try {
       const dm = window.DeviceMotionEvent as unknown as {
         requestPermission?: () => Promise<"granted" | "denied">;
       };
       if (typeof dm?.requestPermission === "function") {
         const res = await dm.requestPermission();
-        if (res !== "granted") {
-          setStatusText("Motion permission denied by browser.");
-          return;
-        }
+        if (res !== "granted") motionDenied = true;
+      }
+    } catch {
+      motionDenied = true;
+    }
+
+    setActive(true);
+    setStatusText(
+      motionDenied
+        ? "Motion permission denied. Live location and scenario buttons still work."
+        : "Sending phone motion and live location to the simulator..."
+    );
+    startLiveLocation();
+
+    let lastSent = 0;
+    const onMotion = (e: DeviceMotionEvent) => {
+      const now = Date.now();
+      if (now - lastSent < 180) return;
+      lastSent = now;
+
+      const ax = e.accelerationIncludingGravity?.x ?? 0;
+      const ay = e.accelerationIncludingGravity?.y ?? 0;
+      const az = e.accelerationIncludingGravity?.z ?? 9.81;
+      const gForce = Math.sqrt(ax * ax + ay * ay + az * az) / 9.81;
+
+      const rotAlpha = Math.abs(e.rotationRate?.alpha ?? 0);
+      const rotBeta = Math.abs(e.rotationRate?.beta ?? 0);
+      const gyro = Math.max(rotAlpha, rotBeta);
+
+      if (gyro > 240) {
+        twistPeakTimesRef.current = [
+          ...twistPeakTimesRef.current.filter((t) => now - t < 2800),
+          now,
+        ];
       }
 
-      setActive(true);
-      setStatusText("Sending phone motion to the simulator...");
+      const twistDetected = twistPeakTimesRef.current.length >= 3;
+      const shakeDetected = gForce > 2.3;
 
-      let lastSent = 0;
-      const onMotion = (e: DeviceMotionEvent) => {
-        const now = Date.now();
-        if (now - lastSent < 180) return;
-        lastSent = now;
+      setAccelG(Number(gForce.toFixed(2)));
+      if (twistDetected || shakeDetected) {
+        const sosSnap = getCanonicalScenarioSnapshot("silent_wrist_sos");
+        setConfirmation(
+          `Silent SOS sent \u00b7 Threat ${sosSnap.assessment.threatScore}`
+        );
+        sendPacket({
+          sessionId,
+          accelG: gForce,
+          gyroDegPerSec: gyro,
+          twistDetected: true,
+          shakeDetected,
+          scenarioId: "silent_wrist_sos",
+          timestamp: now,
+        });
+      } else {
+        sendPacket({
+          sessionId,
+          accelG: gForce,
+          gyroDegPerSec: gyro,
+          twistDetected: false,
+          shakeDetected: false,
+          timestamp: now,
+        });
+      }
+    };
 
-        const ax = e.accelerationIncludingGravity?.x ?? 0;
-        const ay = e.accelerationIncludingGravity?.y ?? 0;
-        const az = e.accelerationIncludingGravity?.z ?? 9.81;
-        const gForce = Math.sqrt(ax * ax + ay * ay + az * az) / 9.81;
-
-        const rotAlpha = Math.abs(e.rotationRate?.alpha ?? 0);
-        const rotBeta = Math.abs(e.rotationRate?.beta ?? 0);
-        const gyro = Math.max(rotAlpha, rotBeta);
-
-        if (gyro > 240) {
-          twistPeakTimesRef.current = [
-            ...twistPeakTimesRef.current.filter((t) => now - t < 2800),
-            now,
-          ];
-        }
-
-        const twistDetected = twistPeakTimesRef.current.length >= 3;
-        const shakeDetected = gForce > 2.3;
-
-        setAccelG(Number(gForce.toFixed(2)));
-        if (twistDetected || shakeDetected) {
-          const sosSnap = getCanonicalScenarioSnapshot("silent_wrist_sos");
-          setConfirmation(
-            `Silent SOS sent · Threat ${sosSnap.assessment.threatScore}`
-          );
-          sendPacket({
-            sessionId,
-            accelG: gForce,
-            gyroDegPerSec: gyro,
-            twistDetected: true,
-            shakeDetected,
-            scenarioId: "silent_wrist_sos",
-            timestamp: now,
-          });
-        } else {
-          sendPacket({
-            sessionId,
-            accelG: gForce,
-            gyroDegPerSec: gyro,
-            twistDetected: false,
-            shakeDetected: false,
-            timestamp: now,
-          });
-        }
-      };
-
-      window.addEventListener("devicemotion", onMotion);
-    } catch {
-      setStatusText("DeviceMotion API unavailable on this device/browser.");
-    }
+    window.addEventListener("devicemotion", onMotion);
   };
 
   const triggerScenario = (id: ScenarioId, shortLabel: string) => {
@@ -154,7 +244,7 @@ export default function PhoneMotionBridgePage({
         </div>
 
         <h1 className="mt-3 text-2xl font-semibold tracking-tight">
-          Phone motion &amp; scenarios
+          Phone motion, location &amp; scenarios
         </h1>
         <p className="mt-2 text-[13px] leading-relaxed text-[#6B7280]">
           {statusText}
@@ -183,8 +273,24 @@ export default function PhoneMotionBridgePage({
           disabled={active}
           className="mt-4 w-full rounded-full bg-[#111827] py-3.5 text-[14px] font-medium text-white transition-transform duration-100 active:scale-[0.97] disabled:opacity-50"
         >
-          {active ? "Shake Phone for Silent SOS" : "Enable Motion Sensors"}
+          {active ? "Shake Phone for Silent SOS" : "Enable Motion + Live Location"}
         </button>
+
+        <p className="mt-3 text-center text-[12px] font-medium text-[#374151]">
+          {locationStatus}
+        </p>
+        <p className="mt-1 text-center text-[11px] leading-relaxed text-[#6B7280]">
+          Location is shared only with this session and is not saved.
+        </p>
+        {locationDenied && (
+          <button
+            type="button"
+            onClick={startLiveLocation}
+            className="mt-2 w-full rounded-full border border-[#E5E7EB] bg-white py-2.5 text-[13px] font-medium text-[#111827] active:scale-[0.98]"
+          >
+            Retry live location
+          </button>
+        )}
 
         <div className="mt-4 space-y-2">
           <button

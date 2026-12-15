@@ -288,12 +288,12 @@ function StrapHoles({ points }: { points: StrapHolePoint[] }) {
       {points.map((p, i) => (
         <group key={i} position={p.position} quaternion={p.quaternion}>
           <mesh>
-            <circleGeometry args={[0.064, 24]} />
-            <meshStandardMaterial color="#5E8FC4" roughness={0.95} />
+            <circleGeometry args={[0.082, 24]} />
+            <meshStandardMaterial color="#4A7396" roughness={0.95} />
           </mesh>
           <mesh position={[0, 0, 0.0025]}>
-            <circleGeometry args={[0.05, 24]} />
-            <meshStandardMaterial color="#2E4A68" roughness={0.95} />
+            <circleGeometry args={[0.066, 24]} />
+            <meshStandardMaterial color="#1B324E" roughness={0.95} />
           </mesh>
         </group>
       ))}
@@ -313,7 +313,7 @@ function closedStrapHolePoints(): StrapHolePoint[] {
     const thick = THREE.MathUtils.lerp(0.14, 0.095, Math.pow(t, 1.35));
     const pos = center
       .clone()
-      .add(outward.clone().multiplyScalar(thick / 2 + 0.003));
+      .add(outward.clone().multiplyScalar(thick / 2 + 0.007));
     const q = new THREE.Quaternion().setFromUnitVectors(zAxis, outward);
     pts.push({
       position: [pos.x, pos.y, pos.z],
@@ -658,8 +658,8 @@ function WatchAssembly({
             ? [0.02, -0.18, 0]
             : [0.05, -0.5, 0]
       }
-      position={exploded ? [0, 0, 0] : [0, 0, 0.35]}
-      scale={exploded ? 0.76 : bandOpen ? 0.66 : 1}
+      position={exploded ? [0, 0.35, 0] : [0, 0, 0.35]}
+      scale={exploded ? 0.7 : bandOpen ? 0.66 : 1}
     >
       {exploded &&
         leaderZ.map((z, i) => {
@@ -995,14 +995,14 @@ function WatchAssembly({
 // `top` = projected screen height of the layer in the exploded stack
 // (percent of panel height), so each label sits level with its layer.
 const EXPLODED_LABELS_LEFT = [
-  { num: "1", key: "display", label: "AMOLED Display Glass", sub: "34×39 mm · shield UI", top: 12 },
-  { num: "3", key: "mcu", label: "Main PCB (ESP32-S3)", sub: "BT · LTE · GPS · MCU", top: 42 },
-  { num: "5", key: "sensors", label: "Sensor Layer", sub: "PPG Ø18mm · GSR · LEDs", top: 66 },
+  { num: "1", key: "display", label: "AMOLED Display Glass", sub: "34×39 mm · shield UI", top: 10 },
+  { num: "3", key: "mcu", label: "Main PCB (ESP32-S3)", sub: "BT · LTE · GPS · MCU", top: 38 },
+  { num: "5", key: "sensors", label: "Sensor Layer", sub: "PPG Ø18mm · GSR · LEDs", top: 60 },
 ];
 const EXPLODED_LABELS_RIGHT = [
-  { num: "2", key: "display", label: "Silver Case Frame", sub: "40×45×11 mm · aluminum", top: 28 },
-  { num: "4", key: "power", label: "Battery + Supercap", sub: "420 mAh · 0.5F burst", top: 55 },
-  { num: "6", key: "clasp", label: "Case Back + Strap", sub: "#8AB8E8 silicone · clasp", top: 76 },
+  { num: "2", key: "display", label: "Silver Case Frame", sub: "40×45×11 mm · aluminum", top: 25 },
+  { num: "4", key: "power", label: "Battery + Supercap", sub: "420 mAh · 0.5F burst", top: 50 },
+  { num: "6", key: "clasp", label: "Case Back + Strap", sub: "#8AB8E8 silicone · clasp", top: 69 },
 ];
 
 export function AuraWatch3D(props: AuraWatch3DProps) {

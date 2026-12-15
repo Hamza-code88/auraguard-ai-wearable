@@ -103,5 +103,11 @@ export interface MotionBridgePacket {
   twistDetected: boolean;
   shakeDetected: boolean;
   scenarioId?: ScenarioId;
+  /** Live phone GPS (session only, never saved). */
+  lat?: number;
+  lng?: number;
+  accuracyMeters?: number;
+  /** True when the packet only carries location; must not drive motion/scenario. */
+  locationOnly?: boolean;
   timestamp: number;
 }

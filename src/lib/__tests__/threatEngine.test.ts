@@ -69,6 +69,31 @@ describe("AuraGuard Edge-AI Threat Engine", () => {
     assert.equal(result.supercapActive, true);
   });
 
+  it("keeps vitals deterministic across ticks so every panel matches", () => {
+    for (const sc of SCENARIOS) {
+      const canonical = getCanonicalScenarioSnapshot(sc.id);
+      for (const t of [0, 1, 7, 23, 60]) {
+        const sample = generateScenarioSample(
+          sc.id,
+          t,
+          sc.defaultInsideSafeZone
+        );
+        assert.equal(sample.bpm, canonical.sample.bpm, `${sc.id} bpm tick ${t}`);
+        assert.equal(sample.hrvMs, canonical.sample.hrvMs, `${sc.id} hrv tick ${t}`);
+        assert.equal(sample.gsrUs, canonical.sample.gsrUs, `${sc.id} gsr tick ${t}`);
+        assert.equal(
+          evaluateThreat(sample).threatScore,
+          canonical.assessment.threatScore,
+          `${sc.id} score tick ${t}`
+        );
+      }
+      const probSum = Object.values(
+        canonical.assessment.modelInference.probabilities
+      ).reduce((a, b) => a + b, 0);
+      assert.ok(Math.abs(probSum - 1) < 0.001, `${sc.id} probabilities sum to 100%`);
+    }
+  });
+
   it("never reports fake-perfect 100% validation accuracy or 100% class probabilities", () => {
     const sample = generateScenarioSample("bad_touch_panic", 2);
     const vec = extractFeatureVector(sample);

@@ -44,7 +44,7 @@ export const SCENARIOS: ScenarioDefinition[] = [
     coords: {
       lat: 24.8608,
       lng: 67.0012,
-      zoneLabel: "Inside School Safe Zone",
+      zoneLabel: "School Safe Zone",
     },
   },
   {
@@ -120,6 +120,9 @@ export function generateScenarioSample(
     shakeDetected: boolean;
   } | null
 ): BiometricSample {
+  // Vitals (bpm/hrvMs/gsrUs) are deliberately deterministic per scenario,
+  // equal to the canonical tick-0 sample, so hero, simulator, watch face
+  // and agents always show identical numbers. Only IMU animates per tick.
   const jitter = Math.sin(tick * 0.7) * 0.5 + Math.cos(tick * 1.3) * 0.5;
   const scenarioMeta =
     SCENARIOS.find((s) => s.id === scenarioId) ?? SCENARIOS[0];
@@ -134,7 +137,7 @@ export function generateScenarioSample(
         timestamp: Date.now(),
         bpm: 136,
         hrvMs: 48,
-        gsrUs: Number((5.2 + Math.sin(tick * 0.15) * 0.3).toFixed(2)),
+        gsrUs: 5.2,
         gsrSlopePerSec: 0.25,
         imuAccelG: Number((1.85 + Math.abs(Math.sin(tick * 1.6)) * 1.1).toFixed(2)),
         imuGyroDegPerSec: Math.round(145 + Math.sin(tick * 1.6) * 65),
@@ -153,7 +156,7 @@ export function generateScenarioSample(
         timestamp: Date.now(),
         bpm: 154,
         hrvMs: 16,
-        gsrUs: Number((15.1 + Math.abs(Math.sin(tick * 0.5)) * 1.1).toFixed(2)),
+        gsrUs: 15.1,
         gsrSlopePerSec: 2.85,
         imuAccelG: Number((1.0 + Math.abs(jitter) * 0.04).toFixed(2)),
         imuGyroDegPerSec: 12,
@@ -171,9 +174,9 @@ export function generateScenarioSample(
     case "silent_wrist_sos":
       sample = {
         timestamp: Date.now(),
-        bpm: Math.round(126 + jitter * 3),
-        hrvMs: Math.round(28 + Math.abs(jitter) * 3),
-        gsrUs: Number((9.4 + jitter * 0.5).toFixed(2)),
+        bpm: 126,
+        hrvMs: 28,
+        gsrUs: 9.4,
         gsrSlopePerSec: 1.4,
         imuAccelG: Number((2.1 + Math.abs(Math.sin(tick * 2.8)) * 0.9).toFixed(2)),
         imuGyroDegPerSec: Math.round(420 + Math.sin(tick * 2.5) * 90),
@@ -190,7 +193,7 @@ export function generateScenarioSample(
     case "strap_cut_tamper":
       sample = {
         timestamp: Date.now(),
-        bpm: Math.round(148 + jitter * 5),
+        bpm: 148,
         hrvMs: 18,
         gsrUs: 13.6,
         gsrSlopePerSec: 2.4,
@@ -212,7 +215,7 @@ export function generateScenarioSample(
         timestamp: Date.now(),
         bpm: 84,
         hrvMs: 64,
-        gsrUs: Number((2.1 + Math.sin(tick * 0.2) * 0.1).toFixed(2)),
+        gsrUs: 2.1,
         gsrSlopePerSec: 0.04,
         imuAccelG: Number((1.05 + Math.abs(Math.sin(tick * 0.8)) * 0.15).toFixed(2)),
         imuGyroDegPerSec: Math.round(24 + Math.sin(tick * 0.8) * 10),

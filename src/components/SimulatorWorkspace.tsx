@@ -91,6 +91,47 @@ const PART_DETAILS: Record<string, { title: string; detail: string }> = {
   },
 };
 
+
+const MAX_VISIBLE_ALERTS = 6;
+const ALERT_DEDUPE_WINDOW_MS = 60_000;
+
+/**
+ * Collapse repeat alerts (same event type + threat score within 60s of a
+ * kept alert) and cap the visible log, so old test duplicates never fill
+ * the parent alert log on first load.
+ */
+function dedupeAndCapIncidents(list: IncidentAlert[]): IncidentAlert[] {
+  const kept: IncidentAlert[] = [];
+  for (const inc of list) {
+    const t = new Date(inc.created_at).getTime();
+    const isDuplicate = kept.some(
+      (k) =>
+        k.event_type === inc.event_type &&
+        k.threat_score === inc.threat_score &&
+        Math.abs(new Date(k.created_at).getTime() - t) <
+          ALERT_DEDUPE_WINDOW_MS
+    );
+    if (!isDuplicate) kept.push(inc);
+    if (kept.length >= MAX_VISIBLE_ALERTS) break;
+  }
+  return kept;
+}
+
+function formatAlertTimestamp(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const date = d.toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+  });
+  const time = d.toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+  return `${date}, ${time}`;
+}
+
 export function SimulatorWorkspace() {
   const [scenarioId, setScenarioId] = useState<ScenarioId>("normal_walk");
   const [insideSafeZone, setInsideSafeZone] = useState<boolean>(true);
@@ -210,6 +251,8 @@ export function SimulatorWorkspace() {
   );
 
   const lastEscalatedKeyRef = useRef<string>("");
+  const incidentsRef = useRef<IncidentAlert[]>([]);
+  const lastPhoneLocationKeyRef = useRef<string>("");
   const phoneTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const broadcastRef = useRef<BroadcastChannel | null>(null);
 
@@ -229,6 +272,10 @@ export function SimulatorWorkspace() {
     }, 220);
     return () => clearInterval(id);
   }, []);
+
+  useEffect(() => {
+    incidentsRef.current = incidents;
+  }, [incidents]);
 
   const currentSample = useMemo(
     () =>
@@ -270,6 +317,15 @@ export function SimulatorWorkspace() {
       coords: { lat: number; lng: number; zoneLabel: string },
       reasonCodes: string[]
     ) => {
+      // Never stack a duplicate same-type/same-score alert within 60s.
+      const now = Date.now();
+      const isDuplicate = incidentsRef.current.some(
+        (k) =>
+          k.event_type === eventType &&
+          k.threat_score === score &&
+          now - new Date(k.created_at).getTime() < ALERT_DEDUPE_WINDOW_MS
+      );
+      if (isDuplicate) return;
       try {
         const res = await fetch("/api/triage", {
           method: "POST",
@@ -308,7 +364,7 @@ export function SimulatorWorkspace() {
           created_at: new Date().toISOString(),
         };
 
-        setIncidents((prev) => [alertRecord, ...prev].slice(0, 20));
+        setIncidents((prev) => dedupeAndCapIncidents([alertRecord, ...prev]));
 
         const resInc = await fetch("/api/incidents", {
           method: "POST",
@@ -388,6 +444,57 @@ export function SimulatorWorkspace() {
     dispatchIncidentTriage,
   ]);
 
+
+  // Single entry point for phone packets (Supabase broadcast + polling).
+  // Location-only packets move the map center and nothing else; motion or
+  // scenario packets behave exactly as before and may also carry GPS.
+  const applyPhonePacket = (packet: MotionBridgePacket) => {
+    setPhoneConnected(true);
+
+    if (
+      typeof packet.lat === "number" &&
+      typeof packet.lng === "number" &&
+      Number.isFinite(packet.lat) &&
+      Number.isFinite(packet.lng)
+    ) {
+      const accuracy =
+        typeof packet.accuracyMeters === "number" &&
+        Number.isFinite(packet.accuracyMeters)
+          ? Math.round(packet.accuracyMeters)
+          : null;
+      const key = `${packet.lat.toFixed(5)},${packet.lng.toFixed(5)},${accuracy ?? ""}`;
+      if (key !== lastPhoneLocationKeyRef.current) {
+        lastPhoneLocationKeyRef.current = key;
+        setBaseCenter({
+          lat: packet.lat,
+          lng: packet.lng,
+          name: "Phone Safe Zone",
+          isLiveGps: true,
+        });
+        setGpsNotice(
+          accuracy !== null
+            ? `Live phone location \u00b7 \u00b1${accuracy}m \u00b7 session only, not saved`
+            : "Live phone location \u00b7 session only, not saved"
+        );
+      }
+    }
+
+    if (packet.locationOnly) return;
+
+    setPhoneOverride(packet);
+    if (packet.scenarioId) {
+      handleSelectScenario(packet.scenarioId);
+    } else if (packet.twistDetected) {
+      handleSelectScenario("silent_wrist_sos");
+    } else if (packet.shakeDetected) {
+      handleSelectScenario("bad_touch_panic");
+    }
+    if (phoneTimeoutRef.current) clearTimeout(phoneTimeoutRef.current);
+    phoneTimeoutRef.current = setTimeout(() => {
+      setPhoneOverride(null);
+    }, 2500);
+  };
+
   useEffect(() => {
     let active = true;
     let cleanupMotionChannel: (() => void) | null = null;
@@ -399,7 +506,7 @@ export function SimulatorWorkspace() {
           const { incidents: saved } = (await incRes.json()) as {
             incidents?: IncidentAlert[];
           };
-          setIncidents(Array.isArray(saved) ? saved : []);
+          setIncidents(Array.isArray(saved) ? dedupeAndCapIncidents(saved) : []);
         } else if (active) {
           setIncidents([]);
         }
@@ -419,20 +526,7 @@ export function SimulatorWorkspace() {
       const motionChannel = client
         .channel(`motion-bridge:${sessionId}`)
         .on("broadcast", { event: "motion" }, ({ payload }) => {
-          const packet = payload as MotionBridgePacket;
-          setPhoneConnected(true);
-          setPhoneOverride(packet);
-          if (packet.scenarioId) {
-            handleSelectScenario(packet.scenarioId);
-          } else if (packet.twistDetected) {
-            handleSelectScenario("silent_wrist_sos");
-          } else if (packet.shakeDetected) {
-            handleSelectScenario("bad_touch_panic");
-          }
-          if (phoneTimeoutRef.current) clearTimeout(phoneTimeoutRef.current);
-          phoneTimeoutRef.current = setTimeout(() => {
-            setPhoneOverride(null);
-          }, 2500);
+          applyPhonePacket(payload as MotionBridgePacket);
         })
         .subscribe();
 
@@ -451,7 +545,7 @@ export function SimulatorWorkspace() {
         if (msg.type === "STRAP_LOCK") {
           setStrapLocked(msg.strapLocked);
         } else if (msg.type === "INCIDENT_ADDED") {
-          setIncidents((prev) => [msg.incident, ...prev].slice(0, 20));
+          setIncidents((prev) => dedupeAndCapIncidents([msg.incident, ...prev]));
         } else if (msg.type === "INCIDENTS_CLEARED") {
           setIncidents([]);
         }
@@ -477,20 +571,7 @@ export function SimulatorWorkspace() {
             packet: MotionBridgePacket | null;
           };
           if (!packet) return;
-
-          setPhoneConnected(true);
-          setPhoneOverride(packet);
-          if (packet.scenarioId) {
-            handleSelectScenario(packet.scenarioId);
-          } else if (packet.twistDetected) {
-            handleSelectScenario("silent_wrist_sos");
-          } else if (packet.shakeDetected) {
-            handleSelectScenario("bad_touch_panic");
-          }
-          if (phoneTimeoutRef.current) clearTimeout(phoneTimeoutRef.current);
-          phoneTimeoutRef.current = setTimeout(() => {
-            setPhoneOverride(null);
-          }, 2500);
+          applyPhonePacket(packet);
         } catch {
           // Ignore polling hiccup
         }
@@ -530,6 +611,7 @@ export function SimulatorWorkspace() {
   };
 
   const handleClearIncidents = async () => {
+    incidentsRef.current = [];
     setIncidents([]);
     broadcastRef.current?.postMessage({ type: "INCIDENTS_CLEARED" });
     await fetch("/api/incidents", { method: "DELETE" });
@@ -661,8 +743,10 @@ export function SimulatorWorkspace() {
                 <span>
                   {insideSafeZone
                     ? `Inside ${
-                        (SCENARIOS.find((s) => s.id === scenarioId) ?? SCENARIOS[0])
-                          .coords.zoneLabel
+                        baseCenter.isLiveGps
+                          ? baseCenter.name
+                          : (SCENARIOS.find((s) => s.id === scenarioId) ??
+                              SCENARIOS[0]).coords.zoneLabel
                       }`
                     : "Outside Safe Zone"}
                 </span>
@@ -952,6 +1036,7 @@ export function SimulatorWorkspace() {
                   <button
                     type="button"
                     onClick={() => {
+                      lastPhoneLocationKeyRef.current = "";
                       setGpsNotice("");
                       setBaseCenter({
                         lat: SAFE_ZONE_CENTER.lat,
@@ -1014,14 +1099,7 @@ export function SimulatorWorkspace() {
                 </div>
               ) : (
                 incidents.map((inc) => {
-                  const formattedTime = new Date(
-                    inc.created_at
-                  ).toLocaleTimeString([], {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    second: "2-digit",
-                    hour12: false,
-                  });
+                  const formattedTime = formatAlertTimestamp(inc.created_at);
                   return (
                     <div
                       key={inc.id}
