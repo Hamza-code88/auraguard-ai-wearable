@@ -301,13 +301,13 @@ function StrapHoles({ points }: { points: StrapHolePoint[] }) {
   );
 }
 
-/** Holes along the lower (free-end) arm outer surface, back quadrant to tip. */
+/** Holes along the lower arm outer surface, front-visible run below the case. */
 function closedStrapHolePoints(): StrapHolePoint[] {
   const curve = armCurve(BOT_ARM_POINTS);
   const pts: StrapHolePoint[] = [];
   const zAxis = new THREE.Vector3(0, 0, 1);
-  for (let i = 0; i < 8; i++) {
-    const t = 0.42 + i * 0.07;
+  for (let i = 0; i < 7; i++) {
+    const t = 0.1 + i * 0.05;
     const center = curve.getPointAt(t);
     const outward = armOutward(curve, t, -1);
     const thick = THREE.MathUtils.lerp(0.14, 0.095, Math.pow(t, 1.35));
