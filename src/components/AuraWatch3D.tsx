@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import {
   ContactShadows,
@@ -9,6 +9,8 @@ import {
   Line,
   OrbitControls,
   RoundedBox,
+  useAnimations,
+  useGLTF,
 } from "@react-three/drei";
 import * as THREE from "three";
 import { APP_NAME } from "@/lib/config";
@@ -25,6 +27,7 @@ export interface AuraWatch3DProps {
   selectedPart?: string | null;
   onSelectPart?: (part: string | null) => void;
   compact?: boolean;
+  modelMode?: "blender" | "threejs";
 }
 
 /*
@@ -323,21 +326,22 @@ function closedStrapHolePoints(): StrapHolePoint[] {
   return pts;
 }
 
-/** Screen face drawn on canvas, matching the design sheet shield UI. */
-function WatchScreenFace({
+/** Shared live OLED CanvasTexture hook for both Three.js and Blender watches. */
+function useWatchScreenTexture({
   bpm,
   threatScore,
   threatLevel,
   strapLocked,
   tamperIntact,
+  flipY = true,
 }: {
   bpm: number;
   threatScore: number;
   threatLevel: ThreatLevel;
   strapLocked: boolean;
   tamperIntact: boolean;
+  flipY?: boolean;
 }) {
-  const screenGeo = useMemo(() => screenPlaneGeometry(1.34, 1.54, 0.26), []);
   const canvas = useMemo(() => {
     const c = document.createElement("canvas");
     c.width = 512;
@@ -346,17 +350,17 @@ function WatchScreenFace({
   }, []);
   const texture = useMemo(() => {
     const t = new THREE.CanvasTexture(canvas);
+    t.flipY = flipY;
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;
     return t;
-  }, [canvas]);
+  }, [canvas, flipY]);
 
   useEffect(
     () => () => {
-      screenGeo.dispose();
       texture.dispose();
     },
-    [screenGeo, texture]
+    [texture]
   );
 
   useEffect(() => {
@@ -365,8 +369,7 @@ function WatchScreenFace({
     const isCritical = threatLevel === "CRITICAL" || !tamperIntact;
     const isPreAlert = threatLevel === "PRE_ALERT";
 
-    // Deep navy-black glass with a soft blue glow low on the face,
-    // as in the design sheet front view.
+    // Deep navy-black glass with a soft blue/amber/red glow low on the face.
     ctx.fillStyle = "#05070D";
     ctx.fillRect(0, 0, 512, 588);
     const glow = ctx.createRadialGradient(256, 470, 30, 256, 470, 380);
@@ -397,7 +400,7 @@ function WatchScreenFace({
     ctx.fillRect(427, 33, 32, 16);
     ctx.fillRect(470, 36, 5, 10);
 
-    // Shield: teal -> blue gradient outline, white check.
+    // Shield: teal -> blue gradient outline (or amber/red on alert), white check.
     const shieldGrad = ctx.createLinearGradient(176, 130, 336, 330);
     if (isCritical) {
       shieldGrad.addColorStop(0, "#F87171");
@@ -457,6 +460,39 @@ function WatchScreenFace({
 
     texture.needsUpdate = true;
   }, [canvas, texture, bpm, threatScore, threatLevel, strapLocked, tamperIntact]);
+
+  return texture;
+}
+
+/** Screen face drawn on canvas, matching the design sheet shield UI. */
+function WatchScreenFace({
+  bpm,
+  threatScore,
+  threatLevel,
+  strapLocked,
+  tamperIntact,
+}: {
+  bpm: number;
+  threatScore: number;
+  threatLevel: ThreatLevel;
+  strapLocked: boolean;
+  tamperIntact: boolean;
+}) {
+  const screenGeo = useMemo(() => screenPlaneGeometry(1.34, 1.54, 0.26), []);
+  const texture = useWatchScreenTexture({
+    bpm,
+    threatScore,
+    threatLevel,
+    strapLocked,
+    tamperIntact,
+  });
+
+  useEffect(
+    () => () => {
+      screenGeo.dispose();
+    },
+    [screenGeo]
+  );
 
   return (
     <mesh geometry={screenGeo} position={[0, 0, 0.055]} renderOrder={2}>
@@ -1005,6 +1041,240 @@ const EXPLODED_LABELS_RIGHT = [
   { num: "6", key: "clasp", label: "Case Back + Strap", sub: "#8AB8E8 silicone · clasp", top: 69 },
 ];
 
+function BlenderWatchAssembly({
+  bpm,
+  threatScore,
+  threatLevel,
+  exploded,
+  bandOpen,
+  strapLocked,
+  tamperIntact,
+  compact = false,
+}: {
+  bpm: number;
+  threatScore: number;
+  threatLevel: ThreatLevel;
+  exploded: boolean;
+  bandOpen: boolean;
+  strapLocked: boolean;
+  tamperIntact: boolean;
+  compact?: boolean;
+}) {
+  const groupRef = useRef<THREE.Group>(null);
+  const { scene, animations } = useGLTF("/models/auraguard-watch-full.glb");
+  const { actions, mixer } = useAnimations(animations, groupRef);
+
+  const clonedScene = useMemo(() => scene.clone(true), [scene]);
+  const screenTexture = useWatchScreenTexture({
+    bpm,
+    threatScore,
+    threatLevel,
+    strapLocked,
+    tamperIntact,
+    flipY: false,
+  });
+
+  useEffect(() => {
+    clonedScene.traverse((obj) => {
+      if (!obj.userData.basePos) {
+        obj.userData.basePos = obj.position.clone();
+      }
+      if (!obj.userData.baseRot) {
+        obj.userData.baseRot = obj.rotation.clone();
+      }
+      if (obj.name === "Screen" && "material" in obj && obj.material) {
+        const mesh = obj as THREE.Mesh;
+        const baseMat = (Array.isArray(mesh.material)
+          ? mesh.material[0]
+          : mesh.material) as THREE.MeshStandardMaterial;
+        const liveMat = baseMat.clone();
+        liveMat.map = screenTexture;
+        liveMat.emissiveMap = screenTexture;
+        liveMat.emissive.set("#ffffff");
+        liveMat.emissiveIntensity = 1.15;
+        liveMat.roughness = 0.08;
+        liveMat.needsUpdate = true;
+        mesh.material = liveMat;
+      }
+    });
+  }, [clonedScene, screenTexture]);
+
+  useEffect(() => {
+    Object.values(actions).forEach((action) => {
+      if (!action) return;
+      action.setLoop(THREE.LoopOnce, 1);
+      action.clampWhenFinished = true;
+      action.play();
+      action.paused = true;
+    });
+  }, [actions]);
+
+  useEffect(() => {
+    clonedScene.traverse((obj) => {
+      const n = obj.name || "";
+      if (n.startsWith("StrapHole") || n.startsWith("OpenHoleCutter")) {
+        obj.visible = false;
+        return;
+      }
+      if (
+        n === "Shield" ||
+        n === "ShieldCheck" ||
+        n === "RingBlue" ||
+        n === "RingDark"
+      ) {
+        obj.visible = exploded;
+        return;
+      }
+      const isOpenPart =
+        n.startsWith("StrapOpen") ||
+        n === "OpenKeeper" ||
+        n === "OpenClaspPin";
+      const isClosedStrapPart =
+        n === "Strap" ||
+        n === "StrapTop" ||
+        n === "StrapBot" ||
+        n === "Keeper" ||
+        n === "KeeperInset" ||
+        n === "SolenoidPin" ||
+        n === "SolenoidCoil";
+
+      const showOpen = bandOpen && !exploded;
+      if (isOpenPart) obj.visible = showOpen;
+      if (isClosedStrapPart) obj.visible = !showOpen;
+    });
+  }, [clonedScene, bandOpen, exploded]);
+
+  useFrame((_, delta) => {
+    const speed = Math.min(1, delta * 6);
+    const firstAction = Object.values(actions).find(Boolean);
+    if (firstAction) {
+      const dur = firstAction.getClip().duration || 2.5;
+      const targetTime = exploded
+        ? dur * (29 / 59)
+        : bandOpen
+          ? dur * 0.995
+          : 0;
+      Object.values(actions).forEach((action) => {
+        if (!action) return;
+        action.time = THREE.MathUtils.lerp(action.time, targetTime, speed);
+      });
+      mixer.update(0);
+    }
+
+    // Animate Lock/Unlock clasp + Strap Cut tamper on Blender curved two-piece straps
+    if (!exploded && !bandOpen) {
+      clonedScene.traverse((obj) => {
+        const n = obj.name || "";
+        const basePos = obj.userData.basePos as THREE.Vector3 | undefined;
+        const baseRot = obj.userData.baseRot as THREE.Euler | undefined;
+        if (!basePos) return;
+
+        if (
+          n === "Keeper" ||
+          n === "KeeperInset" ||
+          n === "SolenoidPin" ||
+          n === "SolenoidCoil"
+        ) {
+          const offsetY = !tamperIntact ? -0.9 : !strapLocked ? 0.65 : 0;
+          const offsetZ = !tamperIntact ? 0.8 : !strapLocked ? -0.55 : 0;
+          obj.position.y = THREE.MathUtils.lerp(
+            obj.position.y,
+            basePos.y + offsetY,
+            speed
+          );
+          obj.position.z = THREE.MathUtils.lerp(
+            obj.position.z,
+            basePos.z + offsetZ,
+            speed
+          );
+        }
+
+        if (n === "StrapBot" || n === "Strap") {
+          // Pivot around the bottom lug (0, -2.20, -0.14) so the strap NEVER detaches from the watch case
+          const theta = !tamperIntact ? -0.24 : !strapLocked ? -0.10 : 0;
+          const py = -2.20;
+          const pz = -0.14;
+          const cosT = Math.cos(theta);
+          const sinT = Math.sin(theta);
+          const targetY = basePos.y + (py - (py * cosT - pz * sinT));
+          const targetZ = basePos.z + (pz - (py * sinT + pz * cosT));
+          obj.position.y = THREE.MathUtils.lerp(obj.position.y, targetY, speed);
+          obj.position.z = THREE.MathUtils.lerp(obj.position.z, targetZ, speed);
+          if (baseRot) {
+            obj.rotation.x = THREE.MathUtils.lerp(
+              obj.rotation.x,
+              baseRot.x + theta,
+              speed
+            );
+          }
+        }
+
+        if (
+          (n === "SolenoidPin" ||
+            n === "OpenClaspPin" ||
+            n === "RingBlue" ||
+            n === "Shield") &&
+          "material" in obj &&
+          obj.material
+        ) {
+          const mat = obj.material as THREE.MeshStandardMaterial;
+          if ("color" in mat && mat.color) {
+            if (!tamperIntact) {
+              mat.color.set("#EF4444");
+              if ("emissive" in mat) mat.emissive.set("#EF4444");
+            } else if (!strapLocked && (n === "SolenoidPin" || n === "OpenClaspPin")) {
+              mat.color.set("#F59E0B");
+              if ("emissive" in mat) mat.emissive.set("#F59E0B");
+            } else if (n === "SolenoidPin" || n === "OpenClaspPin") {
+              mat.color.set("#D9DEE6");
+              if ("emissive" in mat) mat.emissive.set("#000000");
+            } else {
+              mat.color.set("#14B8A6");
+              if ("emissive" in mat) mat.emissive.set("#14B8A6");
+            }
+          }
+        }
+      });
+    }
+  });
+
+  const showOpenScale = bandOpen && !exploded;
+  const targetScale = exploded
+    ? 0.25
+    : showOpenScale
+      ? 0.27
+      : compact
+        ? 0.34
+        : 0.42;
+
+  return (
+    <group
+      ref={groupRef}
+      scale={targetScale}
+      rotation={
+        exploded
+          ? [0, -0.45, 0]
+          : showOpenScale
+            ? [0, -0.18, 0]
+            : [0, -0.48, 0]
+      }
+      position={exploded ? [0, 0.05, 0] : [0, 0, 0.25]}
+    >
+      <group
+        rotation={
+          exploded
+            ? [Math.PI / 2 - 0.35, 0, 0]
+            : showOpenScale
+              ? [Math.PI / 2 - 0.06, 0, 0]
+              : [Math.PI / 2, 0, 0]
+        }
+      >
+        <primitive object={clonedScene} />
+      </group>
+    </group>
+  );
+}
+
 export function AuraWatch3D(props: AuraWatch3DProps) {
   const compact = Boolean(props.compact);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -1084,7 +1354,7 @@ export function AuraWatch3D(props: AuraWatch3DProps) {
   return (
     <div
       className={`relative w-full overflow-hidden rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] ${
-        compact ? "h-[240px]" : "h-[430px]"
+        compact ? "h-[270px]" : "h-[430px]"
       }`}
     >
       <Canvas
@@ -1125,7 +1395,22 @@ export function AuraWatch3D(props: AuraWatch3DProps) {
             target={[0, 0, 0]}
           />
         </Environment>
-        <WatchAssembly {...props} />
+        {props.modelMode === "blender" ? (
+          <Suspense fallback={<WatchAssembly {...props} />}>
+            <BlenderWatchAssembly
+              bpm={props.bpm}
+              threatScore={props.threatScore}
+              threatLevel={props.threatLevel}
+              exploded={props.exploded}
+              bandOpen={props.bandOpen}
+              strapLocked={props.strapLocked}
+              tamperIntact={props.tamperIntact}
+              compact={compact}
+            />
+          </Suspense>
+        ) : (
+          <WatchAssembly {...props} />
+        )}
         {!props.exploded && (
           <ContactShadows
             position={[0, -1.8, -0.3]}

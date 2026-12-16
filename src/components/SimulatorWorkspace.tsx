@@ -138,6 +138,7 @@ export function SimulatorWorkspace() {
   const [strapLocked, setStrapLocked] = useState<boolean>(true);
   const [exploded, setExploded] = useState<boolean>(false);
   const [bandOpen, setBandOpen] = useState<boolean>(false);
+  const [modelMode, setModelMode] = useState<"blender" | "threejs">("blender");
   const [selectedPart, setSelectedPart] = useState<string | null>(null);
   const [sirenMuted, setSirenMuted] = useState<boolean>(false);
   const [tick, setTick] = useState<number>(0);
@@ -673,6 +674,31 @@ export function SimulatorWorkspace() {
             </h3>
 
             <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex rounded-full border border-[#E5E7EB] bg-[#FAFAFA] p-0.5 text-[11px] font-medium">
+                <button
+                  type="button"
+                  onClick={() => setModelMode("blender")}
+                  className={`rounded-full px-2.5 py-1 transition-colors ${
+                    modelMode === "blender"
+                      ? "bg-[#0F172A] text-white"
+                      : "text-[#475569] hover:text-[#0F172A]"
+                  }`}
+                >
+                  Blender 3D
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModelMode("threejs")}
+                  className={`rounded-full px-2.5 py-1 transition-colors ${
+                    modelMode === "threejs"
+                      ? "bg-[#0F172A] text-white"
+                      : "text-[#475569] hover:text-[#0F172A]"
+                  }`}
+                >
+                  Three.js
+                </button>
+              </div>
+
               <button
                 type="button"
                 onClick={() => setBandOpen((b) => !b)}
@@ -715,6 +741,7 @@ export function SimulatorWorkspace() {
             bandOpen={bandOpen}
             selectedPart={selectedPart}
             onSelectPart={setSelectedPart}
+            modelMode={modelMode}
           />
 
           {exploded && selectedPart && PART_DETAILS[selectedPart] && (
@@ -742,12 +769,15 @@ export function SimulatorWorkspace() {
                 <MapPin className="h-3.5 w-3.5 text-[#10B981]" />
                 <span>
                   {insideSafeZone
-                    ? `Inside ${
-                        baseCenter.isLiveGps
+                    ? (() => {
+                        const lbl = baseCenter.isLiveGps
                           ? baseCenter.name
-                          : (SCENARIOS.find((s) => s.id === scenarioId) ??
-                              SCENARIOS[0]).coords.zoneLabel
-                      }`
+                          : (
+                              SCENARIOS.find((s) => s.id === scenarioId) ??
+                              SCENARIOS[0]
+                            ).coords.zoneLabel;
+                        return lbl.startsWith("Inside ") ? lbl : `Inside ${lbl}`;
+                      })()
                     : "Outside Safe Zone"}
                 </span>
               </button>

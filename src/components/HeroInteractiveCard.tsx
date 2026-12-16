@@ -1,8 +1,21 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "motion/react";
 import { Activity, Check, Heart, Lock, ShieldAlert, Waves } from "lucide-react";
+
+const AuraWatch3D = dynamic(
+  () => import("@/components/AuraWatch3D").then((m) => m.AuraWatch3D),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-[270px] w-full items-center justify-center rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] text-[12.5px] text-[#6B7280]">
+        Loading 3D watch...
+      </div>
+    ),
+  }
+);
 import { getCanonicalScenarioSnapshot, SCENARIOS } from "@/lib/scenarios";
 import {
   getSimulatorSyncState,
@@ -22,10 +35,14 @@ export function HeroInteractiveCard() {
   const [selectedId, setSelectedId] = useState<ScenarioId>(
     () => getSimulatorSyncState().scenarioId
   );
+  const [strapLocked, setStrapLocked] = useState<boolean>(
+    () => getSimulatorSyncState().strapLocked
+  );
 
   useEffect(() => {
     return subscribeSimulatorSyncState((next) => {
       setSelectedId(next.scenarioId);
+      setStrapLocked(next.strapLocked);
     });
   }, []);
 
@@ -108,29 +125,19 @@ export function HeroInteractiveCard() {
         </span>
       </div>
 
-      {/* Main 2-column split: Crisp Watch Image on left + 4 stacked metric cards on right */}
+      {/* Main 2-column split: Live Interactive 3D Watch on left + 4 stacked metric cards on right */}
       <div className="mt-4 grid grid-cols-1 items-center gap-4 sm:grid-cols-[1.15fr_0.85fr]">
-        <div className="relative flex h-[270px] w-full items-center justify-center overflow-hidden rounded-2xl border border-[#E5E7EB]/70 bg-white p-2">
-          <img
-            src="/images/hero-watch.jpg"
-            alt="AuraGuard Child-Safety Smartwatch"
-            className="h-full w-auto object-contain"
-          />
-          {/* Live watch-screen readout overlay synced with selected scenario */}
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <div className="-translate-x-5 translate-y-12 rounded-xl border border-white/15 bg-[#05070D]/85 px-2.5 py-1 text-center backdrop-blur-xs">
-              <p
-                className="font-mono text-[10px] font-bold tracking-tight"
-                style={{ color: barColor }}
-              >
-                {isCritical ? "DANGER ALERT" : isPlay ? "ACTIVE PLAY" : "SAFE · LOCKED"}
-              </p>
-              <p className="font-mono text-[10px] font-semibold text-white">
-                {sample.bpm} BPM · {assessment.threatScore}/100
-              </p>
-            </div>
-          </div>
-        </div>
+        <AuraWatch3D
+          compact
+          modelMode="blender"
+          bpm={sample.bpm}
+          threatScore={assessment.threatScore}
+          threatLevel={assessment.threatLevel}
+          strapLocked={strapLocked}
+          tamperIntact={scenario.id !== "strap_cut_tamper"}
+          exploded={false}
+          bandOpen={false}
+        />
 
         <div className="space-y-2">
           {/* 1. Threat Score */}
