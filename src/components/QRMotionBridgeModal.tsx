@@ -34,7 +34,7 @@ export function QRMotionBridgeModal({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-xs">
+    <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/30 p-4 backdrop-blur-xs">
       <div className="w-full max-w-md rounded-3xl border border-[#E5E7EB] bg-white p-6 shadow-xl">
         <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-4">
           <div className="flex items-center gap-2">

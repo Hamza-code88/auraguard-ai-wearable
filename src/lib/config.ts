@@ -122,7 +122,7 @@ export const HARDWARE_BOM_SPEC: HardwareSpecItem[] = [
     partName: "GSR Module + Gold Ag/AgCl Pads",
     role: "Measures tiny skin sweat changes on the inner wrist.",
     engineeringDetail:
-      "Tells apart sudden fear sweat (which spikes in seconds) from slow heat sweat during play.",
+      "Tells apart sudden fear sweat (which spikes in seconds) from gradual heat sweat during play.",
     privacyOrSafetyNote:
       "Uses skin-safe gold-plated contacts made for all-day wear on a child's wrist.",
   },

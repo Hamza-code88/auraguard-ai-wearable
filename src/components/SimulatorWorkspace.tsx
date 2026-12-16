@@ -64,6 +64,11 @@ const SafeZoneMap = dynamic(() => import("@/components/SafeZoneMap"), {
 });
 
 const PART_DETAILS: Record<string, { title: string; detail: string }> = {
+  frame: {
+    title: "Silver Case Frame",
+    detail:
+      "Aluminum case with the crown and side button. The parent-locked clasp anchors here.",
+  },
   display: {
     title: "Curved Glass and Screen",
     detail:
@@ -93,23 +98,17 @@ const PART_DETAILS: Record<string, { title: string; detail: string }> = {
 
 
 const MAX_VISIBLE_ALERTS = 6;
-const ALERT_DEDUPE_WINDOW_MS = 60_000;
 
 /**
- * Collapse repeat alerts (same event type + threat score within 60s of a
- * kept alert) and cap the visible log, so old test duplicates never fill
- * the parent alert log on first load.
+ * Collapse repeat alerts (same event type + threat score) and cap the
+ * visible log, so repeat scenario clicks never stack duplicates.
  */
 function dedupeAndCapIncidents(list: IncidentAlert[]): IncidentAlert[] {
   const kept: IncidentAlert[] = [];
   for (const inc of list) {
-    const t = new Date(inc.created_at).getTime();
     const isDuplicate = kept.some(
       (k) =>
-        k.event_type === inc.event_type &&
-        k.threat_score === inc.threat_score &&
-        Math.abs(new Date(k.created_at).getTime() - t) <
-          ALERT_DEDUPE_WINDOW_MS
+        k.event_type === inc.event_type && k.threat_score === inc.threat_score
     );
     if (!isDuplicate) kept.push(inc);
     if (kept.length >= MAX_VISIBLE_ALERTS) break;
@@ -149,7 +148,7 @@ export function SimulatorWorkspace() {
     null
   );
   const [incidents, setIncidents] = useState<IncidentAlert[]>([]);
-  const [incidentsLoading, setIncidentsLoading] = useState<boolean>(true);
+  const [incidentsLoading] = useState<boolean>(false);
   const [baseCenter, setBaseCenter] = useState<{
     lat: number;
     lng: number;
@@ -318,13 +317,10 @@ export function SimulatorWorkspace() {
       coords: { lat: number; lng: number; zoneLabel: string },
       reasonCodes: string[]
     ) => {
-      // Never stack a duplicate same-type/same-score alert within 60s.
-      const now = Date.now();
+      // One entry per event type + score per session: repeat scenario
+      // clicks never stack near-duplicate alerts in the log.
       const isDuplicate = incidentsRef.current.some(
-        (k) =>
-          k.event_type === eventType &&
-          k.threat_score === score &&
-          now - new Date(k.created_at).getTime() < ALERT_DEDUPE_WINDOW_MS
+        (k) => k.event_type === eventType && k.threat_score === score
       );
       if (isDuplicate) return;
       try {
@@ -407,8 +403,10 @@ export function SimulatorWorkspace() {
       };
     }
     return {
-      lat: baseCenter.lat + 0.0032,
-      lng: baseCenter.lng + 0.0035,
+      lat:
+        baseCenter.lat + (UNVERIFIED_ZONE_COORDS.lat - SAFE_ZONE_CENTER.lat),
+      lng:
+        baseCenter.lng + (UNVERIFIED_ZONE_COORDS.lng - SAFE_ZONE_CENTER.lng),
       zoneLabel: UNVERIFIED_ZONE_COORDS.zoneLabel,
     };
   }, [insideSafeZone, baseCenter]);
@@ -500,27 +498,9 @@ export function SimulatorWorkspace() {
     let active = true;
     let cleanupMotionChannel: (() => void) | null = null;
 
-    void (async () => {
-      try {
-        const incRes = await fetch("/api/incidents", { cache: "no-store" });
-        if (incRes.ok && active) {
-          const { incidents: saved } = (await incRes.json()) as {
-            incidents?: IncidentAlert[];
-          };
-          setIncidents(Array.isArray(saved) ? dedupeAndCapIncidents(saved) : []);
-        } else if (active) {
-          setIncidents([]);
-        }
-      } catch {
-        if (active) {
-          setIncidents([]);
-        }
-      } finally {
-        if (active) {
-          setIncidentsLoading(false);
-        }
-      }
-    })();
+    // Alert log is session-only: a fresh visitor starts with an empty log
+    // instead of persisted test alerts from earlier sessions.
+    void active;
 
     const client = getSupabaseClient();
     if (client) {
@@ -684,7 +664,7 @@ export function SimulatorWorkspace() {
                       : "text-[#475569] hover:text-[#0F172A]"
                   }`}
                 >
-                  Blender 3D
+                  Blender Model
                 </button>
                 <button
                   type="button"
@@ -695,7 +675,7 @@ export function SimulatorWorkspace() {
                       : "text-[#475569] hover:text-[#0F172A]"
                   }`}
                 >
-                  Three.js
+                  Live 3D
                 </button>
               </div>
 
@@ -942,7 +922,7 @@ export function SimulatorWorkspace() {
                     ? "Tamper alert (Strap cut)"
                     : strapLocked
                       ? "Locked by parent"
-                      : "Unlocked"}
+                      : "Unlocked by parent"}
                 </p>
               </div>
 

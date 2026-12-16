@@ -181,7 +181,7 @@ export function generateScenarioSample(
         imuAccelG: Number((2.1 + Math.abs(Math.sin(tick * 2.8)) * 0.9).toFixed(2)),
         imuGyroDegPerSec: Math.round(420 + Math.sin(tick * 2.5) * 90),
         imuPeriodicityScore: 0.15,
-        imuJerkScore: 0.55,
+        imuJerkScore: 0.85,
         imuFreezeScore: 0.1,
         wristTwistCount: 3,
         insideSafeZone,

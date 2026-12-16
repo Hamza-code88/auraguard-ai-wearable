@@ -125,6 +125,12 @@ export function HeroInteractiveCard() {
         </span>
       </div>
 
+      {!HERO_SCENARIO_IDS.includes(selectedId) && (
+        <p className="mt-3 rounded-[10px] border border-[#EF4444]/25 bg-[#FEF2F2] px-3 py-1.5 text-[11.5px] font-medium text-[#B91C1C]">
+          Active scenario: {scenario.label} (running in the simulator below)
+        </p>
+      )}
+
       {/* Main 2-column split: Live Interactive 3D Watch on left + 4 stacked metric cards on right */}
       <div className="mt-4 grid grid-cols-1 items-center gap-4 sm:grid-cols-[1.15fr_0.85fr]">
         <AuraWatch3D
@@ -206,8 +212,13 @@ export function HeroInteractiveCard() {
                 </p>
               </div>
             </div>
-            <span className="font-mono text-[11px] text-[#64748B]">
-              {sample.gsrUs} µS
+            <span className="text-right">
+              <span className="block text-[9.5px] font-medium text-[#64748B]">
+                Sweat
+              </span>
+              <span className="font-mono text-[11px] text-[#64748B]">
+                {sample.gsrUs} µS
+              </span>
             </span>
           </div>
 
@@ -222,17 +233,29 @@ export function HeroInteractiveCard() {
               </p>
               <p className="flex items-center gap-1.5 text-[13px] leading-tight font-bold text-[#0F172A]">
                 <span>
-                  {scenario.defaultStrapLocked ? "Locked" : "Tamper"}
+                  {scenario.id === "strap_cut_tamper"
+                    ? "Tamper"
+                    : strapLocked
+                      ? "Locked"
+                      : "Unlocked"}
                 </span>
                 <span
                   className={`h-2 w-2 rounded-full ${
-                    scenario.defaultStrapLocked
-                      ? "bg-[#10B981]"
-                      : "bg-[#EF4444]"
+                    scenario.id === "strap_cut_tamper"
+                      ? "bg-[#EF4444]"
+                      : strapLocked
+                        ? "bg-[#10B981]"
+                        : "bg-[#F59E0B]"
                   }`}
                 />
               </p>
-              <p className="text-[10px] text-[#64748B]">Tamper-proof fit</p>
+              <p className="text-[10px] text-[#64748B]">
+                {scenario.id === "strap_cut_tamper"
+                  ? "Strap cut — alert sent"
+                  : strapLocked
+                    ? "Tamper-proof fit"
+                    : "Unlocked by parent"}
+              </p>
             </div>
           </div>
         </div>

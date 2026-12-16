@@ -266,18 +266,18 @@ export default function HomePage() {
                   </div>
                   <div>
                     <p className="font-mono text-[13px] font-semibold text-[#0F172A]">
-                      Score 56+
+                      Score 56–79
                     </p>
                     <p className="mt-0.5 text-[11.5px] text-[#64748B]">
-                      Alert + GPS sent
+                      Mic ready, parent heads-up
                     </p>
                   </div>
                   <div>
                     <p className="font-mono text-[13px] font-semibold text-[#0F172A]">
-                      Score 80+
+                      Score 80–100
                     </p>
                     <p className="mt-0.5 text-[11.5px] text-[#64748B]">
-                      10s audio clip
+                      Alert + GPS + 10s audio
                     </p>
                   </div>
                 </div>

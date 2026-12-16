@@ -24,7 +24,7 @@ function buildDeterministicSummary(body: TriageRequestBody): string {
 
   const zonePhrase = body.insideSafeZone
     ? `inside ${body.zoneLabel}`
-    : `outside the Safe Zone (${body.zoneLabel})`;
+    : `outside the Safe Zone at ${body.zoneLabel.replace(/\s*\([^)]*\)$/, "")}`;
 
   switch (body.eventType) {
     case "STRAP_TAMPER":

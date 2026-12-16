@@ -429,10 +429,21 @@ function useWatchScreenTexture({
     ctx.strokeStyle = "#FFFFFF";
     ctx.lineWidth = 15;
     ctx.beginPath();
-    ctx.moveTo(216, 236);
-    ctx.lineTo(246, 266);
-    ctx.lineTo(300, 202);
-    ctx.stroke();
+    if (!tamperIntact) {
+      // Tamper: exclamation mark, not a reassuring check.
+      ctx.moveTo(256, 196);
+      ctx.lineTo(256, 262);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.arc(256, 292, 10, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.moveTo(216, 236);
+      ctx.lineTo(246, 266);
+      ctx.lineTo(300, 202);
+      ctx.stroke();
+    }
 
     // Brand + state, as on the sheet ("AuraGuard / Safe").
     ctx.textAlign = "center";
@@ -448,7 +459,7 @@ function useWatchScreenTexture({
           ? "Check Child"
           : strapLocked
             ? "Locked"
-            : "Safe";
+            : "Unlocked";
     ctx.fillStyle = isCritical ? "#FCA5A5" : "#CBD5E1";
     ctx.font = "500 36px -apple-system, BlinkMacSystemFont, sans-serif";
     ctx.fillText(stateText, 256, 474);
@@ -509,6 +520,7 @@ function WatchAssembly({
   tamperIntact,
   exploded,
   bandOpen,
+  selectedPart,
 }: AuraWatch3DProps) {
   const displayRef = useRef<THREE.Group>(null);
   const frameRef = useRef<THREE.Group>(null);
@@ -555,14 +567,18 @@ function WatchAssembly({
     // The group tilt (rotation.x = -0.95) projects that axis vertically,
     // so the stack reads top-to-bottom like Fig. 1 of the design sheet
     // with clear empty gaps between layers. Strap rides with layer 6.
+    // Selected layer steps further out of the stack so the chip click
+    // visibly isolates it.
+    const sel = (key: string, dir: number) =>
+      exploded && selectedPart === key ? dir * 0.55 : 0;
     const targets: [React.RefObject<THREE.Group | null>, number][] = [
-      [displayRef, exploded ? 4.0 : 0.17],
-      [frameRef, exploded ? 2.4 : 0],
-      [pcbRef, exploded ? 0.8 : 0.02],
-      [batteryRef, exploded ? -0.8 : -0.05],
-      [sensorRef, exploded ? -2.4 : -0.12],
-      [backRef, exploded ? -4.0 : -0.17],
-      [strapRef, exploded ? -4.0 : 0],
+      [displayRef, exploded ? 4.0 + sel("display", 1) : 0.17],
+      [frameRef, exploded ? 2.4 + sel("frame", 1) : 0],
+      [pcbRef, exploded ? 0.8 + sel("mcu", 1) : 0.02],
+      [batteryRef, exploded ? -0.8 + sel("power", -1) : -0.05],
+      [sensorRef, exploded ? -2.4 + sel("sensors", -1) : -0.12],
+      [backRef, exploded ? -4.0 + sel("clasp", -1) : -0.17],
+      [strapRef, exploded ? -4.0 + sel("clasp", -1) : 0],
     ];
     for (const [ref, z] of targets) {
       if (ref.current) {
@@ -695,7 +711,7 @@ function WatchAssembly({
             : [-0.22, -0.38, 0]
       }
       position={exploded ? [0, 0.35, 0] : [0, 0, 0.35]}
-      scale={exploded ? 0.7 : bandOpen ? 0.66 : 1}
+      scale={exploded ? 0.82 : bandOpen ? 0.66 : 1}
     >
       {exploded &&
         leaderZ.map((z, i) => {
@@ -1036,9 +1052,9 @@ const EXPLODED_LABELS_LEFT = [
   { num: "5", key: "sensors", label: "Sensor Layer", sub: "PPG Ø18mm · GSR · LEDs", top: 60 },
 ];
 const EXPLODED_LABELS_RIGHT = [
-  { num: "2", key: "display", label: "Silver Case Frame", sub: "40×45×11 mm · aluminum", top: 25 },
+  { num: "2", key: "frame", label: "Silver Case Frame", sub: "40×45×11 mm · aluminum", top: 25 },
   { num: "4", key: "power", label: "Battery + Supercap", sub: "420 mAh · 0.5F burst", top: 50 },
-  { num: "6", key: "clasp", label: "Case Back + Strap", sub: "#8AB8E8 silicone · clasp", top: 69 },
+  { num: "6", key: "clasp", label: "Case Back + Strap", sub: "sky-blue silicone · clasp", top: 69 },
 ];
 
 function BlenderWatchAssembly({
@@ -1049,6 +1065,7 @@ function BlenderWatchAssembly({
   bandOpen,
   strapLocked,
   tamperIntact,
+  selectedPart = null,
   compact = false,
 }: {
   bpm: number;
@@ -1058,6 +1075,7 @@ function BlenderWatchAssembly({
   bandOpen: boolean;
   strapLocked: boolean;
   tamperIntact: boolean;
+  selectedPart?: string | null;
   compact?: boolean;
 }) {
   const groupRef = useRef<THREE.Group>(null);
@@ -1081,6 +1099,17 @@ function BlenderWatchAssembly({
       }
       if (!obj.userData.baseRot) {
         obj.userData.baseRot = obj.rotation.clone();
+      }
+      if (
+        "material" in obj &&
+        obj.material &&
+        !obj.userData.materialCloned
+      ) {
+        const mesh = obj as THREE.Mesh;
+        mesh.material = Array.isArray(mesh.material)
+          ? mesh.material.map((m) => m.clone())
+          : mesh.material.clone();
+        obj.userData.materialCloned = true;
       }
       if (obj.name === "Screen" && "material" in obj && obj.material) {
         const mesh = obj as THREE.Mesh;
@@ -1143,6 +1172,32 @@ function BlenderWatchAssembly({
       if (isClosedStrapPart) obj.visible = !showOpen;
     });
   }, [clonedScene, bandOpen, exploded]);
+
+  useEffect(() => {
+    const layerOf = (name: string): string => {
+      if (/Screen|Shield|Ring/.test(name)) return "display";
+      if (/Case|Crown|SideButton|LugCollar|MicDot/.test(name)) return "frame";
+      if (/PCB|MCU|IMU|Mic_IC|Gold_Trace/.test(name)) return "mcu";
+      if (/Battery|Supercap|PowerFlex|ChargeContact/.test(name)) return "power";
+      if (/Sensor|BackPill/.test(name)) return "sensors";
+      return "clasp";
+    };
+    clonedScene.traverse((obj) => {
+      if (!("material" in obj) || !obj.material) return;
+      const mats = Array.isArray(obj.material)
+        ? obj.material
+        : [obj.material];
+      const dim =
+        exploded && selectedPart !== null && layerOf(obj.name || "") !== selectedPart;
+      mats.forEach((m) => {
+        const mat = m as THREE.MeshStandardMaterial;
+        mat.transparent = dim;
+        mat.opacity = dim ? 0.18 : 1;
+        mat.depthWrite = !dim;
+        mat.needsUpdate = true;
+      });
+    });
+  }, [clonedScene, exploded, selectedPart]);
 
   useFrame((_, delta) => {
     const speed = Math.min(1, delta * 6);
@@ -1240,7 +1295,7 @@ function BlenderWatchAssembly({
 
   const showOpenScale = bandOpen && !exploded;
   const targetScale = exploded
-    ? 0.25
+    ? 0.45
     : showOpenScale
       ? 0.27
       : compact
@@ -1289,8 +1344,11 @@ export function AuraWatch3D(props: AuraWatch3DProps) {
       // Pulled well back so the full separated stack fits the panel
       // with margin above layer 1 and below the strap arc trailing
       // under layer 6; target sits at the stack's visual center.
-      cam.position.set(0.35, 0, 11.6);
+      cam.position.set(0.35, 0, 8.6);
       controls.target.set(0, -0.1, 0);
+    } else if (props.bandOpen) {
+      cam.position.set(0.2, 0.08, 7.6);
+      controls.target.set(0, -0.15, 0);
     } else if (compact) {
       cam.position.set(0.18, 0.08, 4.55);
       controls.target.set(0, 0, 0);
@@ -1299,7 +1357,7 @@ export function AuraWatch3D(props: AuraWatch3DProps) {
       controls.target.set(0, 0, 0);
     }
     controls.update();
-  }, [props.exploded, compact]);
+  }, [props.exploded, props.bandOpen, compact]);
 
   const labelButton = (
     item: (typeof EXPLODED_LABELS_LEFT)[number],
@@ -1405,6 +1463,7 @@ export function AuraWatch3D(props: AuraWatch3DProps) {
               bandOpen={props.bandOpen}
               strapLocked={props.strapLocked}
               tamperIntact={props.tamperIntact}
+              selectedPart={props.selectedPart ?? null}
               compact={compact}
             />
           </Suspense>
@@ -1439,6 +1498,29 @@ export function AuraWatch3D(props: AuraWatch3DProps) {
 
       {!compact && props.exploded && (
         <>
+          <svg
+            className="pointer-events-none absolute inset-0 h-full w-full"
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            {[...EXPLODED_LABELS_LEFT.map((i) => ({ ...i, side: "left" as const })),
+              ...EXPLODED_LABELS_RIGHT.map((i) => ({ ...i, side: "right" as const }))].map(
+              (item) => (
+                <line
+                  key={item.num}
+                  x1={item.side === "left" ? 26 : 74}
+                  y1={item.top}
+                  x2={item.side === "left" ? 42 : 58}
+                  y2={item.top}
+                  stroke={props.selectedPart === item.key ? "#0F172A" : "#94A3B8"}
+                  strokeWidth={props.selectedPart === item.key ? 0.45 : 0.25}
+                  strokeDasharray="1.2 0.8"
+                  opacity={props.selectedPart && props.selectedPart !== item.key ? 0.35 : 0.9}
+                />
+              )
+            )}
+          </svg>
           <div className="pointer-events-none absolute inset-0">
             {EXPLODED_LABELS_LEFT.map((item) => labelButton(item, "left"))}
             {EXPLODED_LABELS_RIGHT.map((item) => labelButton(item, "right"))}
@@ -1446,7 +1528,7 @@ export function AuraWatch3D(props: AuraWatch3DProps) {
           <div className="absolute inset-x-3 bottom-3 flex flex-nowrap items-center gap-1 overflow-x-auto rounded-xl border border-[#E5E7EB] bg-white/95 px-2 py-1.5 text-[10px] backdrop-blur-sm">
             {[
               { num: "1", key: "display", label: "Display" },
-              { num: "2", key: "display", label: "Frame" },
+              { num: "2", key: "frame", label: "Frame" },
               { num: "3", key: "mcu", label: "PCB" },
               { num: "4", key: "power", label: "Battery" },
               { num: "5", key: "sensors", label: "Sensors" },

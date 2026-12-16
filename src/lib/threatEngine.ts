@@ -235,7 +235,7 @@ export function evaluateThreat(sample: BiometricSample): ThreatAssessment {
       eventType: null,
       reasonCodes,
       explanation:
-        "Fast heart rate and slow heat sweat match steady play. The watch ignores this to prevent false alarms.",
+        "Fast heart rate and gradual heat sweat match steady play. The watch ignores this to prevent false alarms.",
       featureVector,
       modelInference,
     };

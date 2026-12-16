@@ -24,6 +24,7 @@ import { getCanonicalScenarioSnapshot, SCENARIOS } from "@/lib/scenarios";
 import {
   getSimulatorSyncState,
   subscribeSimulatorSyncState,
+  updateSimulatorSyncState,
 } from "@/lib/simulatorSync";
 import type { ScenarioId } from "@/lib/types";
 
@@ -50,10 +51,12 @@ export function AgentNetworkSection() {
 
   useEffect(() => {
     return subscribeSimulatorSyncState((next) => {
-      setScenarioId(next.scenarioId);
+      setScenarioId((prev) => {
+        if (prev !== next.scenarioId) setRunResult(null);
+        return next.scenarioId;
+      });
       setInsideSafeZone(next.insideSafeZone);
       setStrapLocked(next.strapLocked);
-      setRunResult(null);
     });
   }, []);
 
@@ -68,6 +71,11 @@ export function AgentNetworkSection() {
     setInsideSafeZone(meta.defaultInsideSafeZone);
     setStrapLocked(meta.defaultStrapLocked);
     setRunResult(null);
+    updateSimulatorSyncState({
+      scenarioId: meta.id,
+      insideSafeZone: meta.defaultInsideSafeZone,
+      strapLocked: meta.defaultStrapLocked,
+    });
   };
 
   const handleRunNetwork = async () => {
@@ -97,9 +105,11 @@ export function AgentNetworkSection() {
       ? "Running"
       : scenarioId === "bad_touch_panic"
         ? "Frozen"
-        : scenarioId === "strap_cut_tamper"
-          ? "Removed"
-          : "Walking";
+        : scenarioId === "silent_wrist_sos"
+          ? "Wrist twist"
+          : scenarioId === "strap_cut_tamper"
+            ? "Strap cut"
+            : "Walking";
 
   const parentStep = runResult?.steps.find(
     (s) => s.agentId === "ParentAlertAgent"
@@ -398,7 +408,11 @@ export function AgentNetworkSection() {
                   <span className="inline-flex items-center gap-1.5 font-medium text-[#0F172A]">
                     <Lock className="h-3.5 w-3.5 text-[#7C3AED]" />
                     <span>
-                      {strapLocked ? "Clasp locked" : "Tamper / Unlocked"}
+                      {scenarioId === "strap_cut_tamper"
+                        ? "Tamper — strap cut"
+                        : strapLocked
+                          ? "Clasp locked"
+                          : "Unlocked by parent"}
                     </span>
                   </span>
                   <Check className="h-3.5 w-3.5 text-[#10B981]" />

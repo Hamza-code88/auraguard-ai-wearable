@@ -87,9 +87,9 @@ function buildPlainParentBrief(
     return `The child twisted their wrist three times for a silent SOS near ${zoneLabel} (heart rate ${sample.bpm} BPM). ${lockText}`;
   }
   if (assessment.eventType === "PRE_ALERT") {
-    return `Heart rate rose to ${sample.bpm} BPM with rising sweat (${sample.gsrUs} uS) near ${zoneLabel}. ${lockText}`;
+    return `Heart rate rose to ${sample.bpm} BPM with rising sweat (${sample.gsrUs} µS) near ${zoneLabel}. ${lockText}`;
   }
-  return `Heart rate jumped to ${sample.bpm} BPM with sudden fear sweat (${sample.gsrUs} uS) and wrist struggle near ${zoneLabel}. ${lockText}`;
+  return `Heart rate jumped to ${sample.bpm} BPM with sudden fear sweat (${sample.gsrUs} µS) and wrist struggle near ${zoneLabel}. ${lockText}`;
 }
 
 export async function runParentAlertAgent(params: {
@@ -248,7 +248,7 @@ export async function executeAgentNetworkInBrowser(params: {
     role: "Sensor publisher",
     status: "executed",
     durationMs: Math.max(1, Math.round(performance.now() - t1)),
-    summary: `Published ${sensorOut.sample.bpm} BPM, ${sensorOut.sample.hrvMs} ms HRV (RMSSD), and ${sensorOut.sample.gsrUs} uS sweat near ${sensorOut.coords.zoneLabel}.`,
+    summary: `Published ${sensorOut.sample.bpm} BPM, ${sensorOut.sample.hrvMs} ms HRV (RMSSD), and ${sensorOut.sample.gsrUs} µS sweat near ${sensorOut.coords.zoneLabel}.`,
     payload: sensorOut as unknown as Record<string, unknown>,
   });
 
