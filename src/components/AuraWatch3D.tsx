@@ -1110,6 +1110,18 @@ function BlenderWatchAssembly({
           ? mesh.material.map((m) => m.clone())
           : mesh.material.clone();
         obj.userData.materialCloned = true;
+        // Remember each material's authored transparency so exploded
+        // dimming can restore it exactly (e.g. ScreenGlass is a
+        // near-transparent sapphire layer over the screen; forcing it
+        // opaque blanks the display).
+        const clonedMats = Array.isArray(mesh.material)
+          ? mesh.material
+          : [mesh.material];
+        obj.userData.origMats = clonedMats.map((m) => ({
+          transparent: m.transparent,
+          opacity: m.opacity,
+          depthWrite: m.depthWrite,
+        }));
       }
       if (obj.name === "Screen" && "material" in obj && obj.material) {
         const mesh = obj as THREE.Mesh;
@@ -1189,11 +1201,23 @@ function BlenderWatchAssembly({
         : [obj.material];
       const dim =
         exploded && selectedPart !== null && layerOf(obj.name || "") !== selectedPart;
-      mats.forEach((m) => {
+      const origMats = obj.userData.origMats as
+        | { transparent: boolean; opacity: number; depthWrite: boolean }[]
+        | undefined;
+      mats.forEach((m, i) => {
         const mat = m as THREE.MeshStandardMaterial;
-        mat.transparent = dim;
-        mat.opacity = dim ? 0.18 : 1;
-        mat.depthWrite = !dim;
+        const orig = origMats?.[i];
+        if (dim) {
+          mat.transparent = true;
+          mat.opacity = 0.18;
+          mat.depthWrite = false;
+        } else {
+          // Restore authored values — never force opaque, or the
+          // transparent ScreenGlass becomes a white slab over the UI.
+          mat.transparent = orig?.transparent ?? false;
+          mat.opacity = orig?.opacity ?? 1;
+          mat.depthWrite = orig?.depthWrite ?? true;
+        }
         mat.needsUpdate = true;
       });
     });
