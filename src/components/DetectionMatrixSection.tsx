@@ -92,10 +92,6 @@ export function DetectionMatrixSection() {
                   <span className="font-mono tabular-nums text-[12px] font-medium text-[#64748B]">
                     Score {tier.range}
                   </span>
-                  <span
-                    className="h-2 w-2 rounded-full"
-                    style={{ backgroundColor: dotColor }}
-                  />
                 </div>
                 <p className="mt-2 text-[15px] font-semibold text-[#0F172A]">
                   {tier.title}
@@ -103,6 +99,10 @@ export function DetectionMatrixSection() {
                 <p className="mt-0.5 text-[13px] text-[#64748B]">
                   {tier.scenario}
                 </p>
+                <span
+                  className="mt-3 block h-[3px] w-full rounded-full"
+                  style={{ backgroundColor: dotColor }}
+                />
               </button>
             );
           })}

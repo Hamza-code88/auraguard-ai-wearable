@@ -135,98 +135,142 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div className="overflow-hidden rounded-[20px] border border-[#E5E7EB] bg-white shadow-[0_12px_32px_-24px_rgba(15,23,42,0.12)]">
-                <div className="border-b border-[#E5E7EB] bg-[#FAFAFA] px-5 py-3.5">
-                  <h3 className="text-[14.5px] font-semibold text-[#0F172A]">
+              <div className="rounded-[24px] border border-[#E5E7EB] bg-[#FAFAFA] p-4 sm:p-5">
+                <div className="flex items-center justify-between px-1 pb-3.5">
+                  <h3 className="text-[14.5px] font-semibold tracking-tight text-[#0F172A]">
                     How {APP_NAME} compares
                   </h3>
+                  <span className="text-[11.5px] font-medium text-[#64748B]">
+                    Standard wearables vs. {APP_NAME}
+                  </span>
                 </div>
 
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[500px] border-collapse text-left text-[13px]">
-                    <thead>
-                      <tr className="border-b border-[#E5E7EB] text-[12px] font-medium text-[#64748B]">
-                        <th className="px-4 py-3">Feature</th>
-                        <th className="px-4 py-3">Kids GPS</th>
-                        <th className="px-4 py-3">Medical watch</th>
-                        <th className="bg-[#F0F9FF] px-4 py-3 font-semibold text-[#0F172A]">
-                          {APP_NAME}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#E5E7EB]">
-                      <tr>
-                        <td className="px-4 py-3 font-medium text-[#0F172A]">
-                          Hands-free panic detection
-                        </td>
-                        <td className="px-4 py-3 text-[#64748B]">
-                          <span className="inline-flex items-center gap-1">
-                            <X className="h-3.5 w-3.5 text-[#EF4444]" /> No
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-[#64748B]">
-                          Seizures only
-                        </td>
-                        <td className="bg-[#F0F9FF] px-4 py-3 font-medium text-[#0F172A]">
-                          <span className="inline-flex items-center gap-1.5">
-                            <Check className="h-4 w-4 text-[#10B981]" /> Heart,
-                            sweat, motion
-                          </span>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="px-4 py-3 font-medium text-[#0F172A]">
-                          Parent-locked wrist strap
-                        </td>
-                        <td className="px-4 py-3 text-[#64748B]">
-                          <span className="inline-flex items-center gap-1">
-                            <X className="h-3.5 w-3.5 text-[#EF4444]" /> Open
-                            buckle
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-[#64748B]">
-                          <span className="inline-flex items-center gap-1">
-                            <X className="h-3.5 w-3.5 text-[#EF4444]" /> No
-                          </span>
-                        </td>
-                        <td className="bg-[#F0F9FF] px-4 py-3 font-medium text-[#0F172A]">
-                          <span className="inline-flex items-center gap-1.5">
-                            <Check className="h-4 w-4 text-[#10B981]" /> App
-                            lock + cut wire
-                          </span>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="px-4 py-3 font-medium text-[#0F172A]">
-                          Ignores playground running
-                        </td>
-                        <td className="px-4 py-3 text-[#64748B]">No</td>
-                        <td className="px-4 py-3 text-[#64748B]">
-                          Clinic tuned
-                        </td>
-                        <td className="bg-[#F0F9FF] px-4 py-3 font-medium text-[#0F172A]">
-                          <span className="inline-flex items-center gap-1.5">
-                            <Check className="h-4 w-4 text-[#10B981]" /> Step
-                            rhythm filter
-                          </span>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="px-4 py-3 font-medium text-[#0F172A]">
-                          Cost &amp; access
-                        </td>
-                        <td className="px-4 py-3 text-[#64748B]">
-                          Retail GPS
-                        </td>
-                        <td className="px-4 py-3 font-mono text-[12px] text-[#64748B]">
-                          $250–$1,000+ Rx
-                        </td>
-                        <td className="bg-[#F0F9FF] px-4 py-3 font-medium text-[#0F172A]">
-                          Low-cost build plan
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
+                {/* Desktop 4-column matrix with elevated AuraGuard spotlight column */}
+                <div className="hidden sm:grid sm:grid-cols-[1.25fr_0.85fr_0.85fr_1.15fr] sm:items-stretch">
+                  {/* Column headers */}
+                  <div className="px-3 py-2.5 text-[11.5px] font-medium text-[#64748B]">
+                    Capability
+                  </div>
+                  <div className="px-3 py-2.5 text-[11.5px] font-medium text-[#64748B]">
+                    Kids GPS
+                  </div>
+                  <div className="px-3 py-2.5 text-[11.5px] font-medium text-[#64748B]">
+                    Medical
+                  </div>
+                  <div className="flex items-center gap-1.5 rounded-t-2xl border border-b-0 border-[#E5E7EB] bg-white px-4 py-2.5 shadow-[0_-4px_20px_-14px_rgba(15,23,42,0.1)]">
+                    <span className="h-2 w-2 rounded-full bg-[#10B981]" />
+                    <span className="text-[12px] font-semibold text-[#0F172A]">
+                      {APP_NAME}
+                    </span>
+                  </div>
+
+                  {[
+                    {
+                      feature: "Hands-free panic detection",
+                      gps: "Button only",
+                      gpsBad: true,
+                      med: "Seizures only",
+                      medBad: false,
+                      aura: "Heart, sweat, motion",
+                    },
+                    {
+                      feature: "Parent-locked wrist strap",
+                      gps: "Open buckle",
+                      gpsBad: true,
+                      med: "No lock",
+                      medBad: true,
+                      aura: "App lock + cut wire",
+                    },
+                    {
+                      feature: "Ignores playground running",
+                      gps: "No filter",
+                      gpsBad: true,
+                      med: "Clinic tuned",
+                      medBad: false,
+                      aura: "Step rhythm filter",
+                    },
+                    {
+                      feature: "Cost & access",
+                      gps: "Retail GPS",
+                      gpsBad: false,
+                      med: "$250–$1,000+ Rx",
+                      medBad: false,
+                      aura: "Low-cost build plan",
+                      last: true,
+                    },
+                  ].map((row) => (
+                    <div key={row.feature} className="contents">
+                      <div className="flex items-center border-t border-[#E5E7EB] px-3 py-3.5 text-[13px] font-medium text-[#0F172A]">
+                        {row.feature}
+                      </div>
+                      <div className="flex items-center gap-1.5 border-t border-[#E5E7EB] px-3 py-3.5 text-[12.5px] text-[#64748B]">
+                        {row.gpsBad && (
+                          <X className="h-3.5 w-3.5 shrink-0 text-[#94A3B8]" />
+                        )}
+                        <span>{row.gps}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 border-t border-[#E5E7EB] px-3 py-3.5 text-[12.5px] tabular-nums text-[#64748B]">
+                        {row.medBad && (
+                          <X className="h-3.5 w-3.5 shrink-0 text-[#94A3B8]" />
+                        )}
+                        <span>{row.med}</span>
+                      </div>
+                      <div
+                        className={`flex items-center gap-2 border-x border-t border-[#E5E7EB] bg-white px-4 py-3.5 text-[12.5px] font-semibold text-[#0F172A] ${
+                          row.last
+                            ? "rounded-b-2xl border-b shadow-[0_12px_28px_-20px_rgba(15,23,42,0.16)]"
+                            : ""
+                        }`}
+                      >
+                        <span className="flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#ECFDF5]">
+                          <Check className="h-3 w-3 text-[#10B981]" />
+                        </span>
+                        <span>{row.aura}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Mobile stacked cards (zero horizontal scroll) */}
+                <div className="space-y-2.5 sm:hidden">
+                  {[
+                    {
+                      feature: "Hands-free panic detection",
+                      aura: "Heart, sweat, motion",
+                      others: "Kids GPS: Button only · Medical: Seizures only",
+                    },
+                    {
+                      feature: "Parent-locked wrist strap",
+                      aura: "App lock + cut wire",
+                      others: "Kids GPS: Open buckle · Medical: No lock",
+                    },
+                    {
+                      feature: "Ignores playground running",
+                      aura: "Step rhythm filter",
+                      others: "Kids GPS: No filter · Medical: Clinic tuned",
+                    },
+                    {
+                      feature: "Cost & access",
+                      aura: "Low-cost build plan",
+                      others: "Kids GPS: Retail GPS · Medical: $250–$1,000+ Rx",
+                    },
+                  ].map((row) => (
+                    <div
+                      key={row.feature}
+                      className="rounded-2xl border border-[#E5E7EB] bg-white p-3.5"
+                    >
+                      <p className="text-[12.5px] font-medium text-[#64748B]">
+                        {row.feature}
+                      </p>
+                      <p className="mt-1 flex items-center gap-1.5 text-[13.5px] font-semibold text-[#0F172A]">
+                        <Check className="h-3.5 w-3.5 shrink-0 text-[#10B981]" />
+                        <span>{row.aura}</span>
+                      </p>
+                      <p className="mt-1 text-[11.5px] text-[#64748B]">
+                        {row.others}
+                      </p>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>

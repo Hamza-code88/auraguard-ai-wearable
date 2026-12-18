@@ -66,7 +66,6 @@ export function Navbar() {
             </>
           ) : (
             <>
-              <span className="h-2 w-2 rounded-full bg-[#0EA5E9]" />
               <span>Launch Live Demo</span>
               <Play className="h-3 w-3 fill-current text-white/90" />
             </>
