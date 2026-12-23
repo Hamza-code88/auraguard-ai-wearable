@@ -73,7 +73,7 @@ export function ArchitectureDeepDive() {
           <div
             role="tablist"
             aria-label="Architecture details"
-            className="inline-flex w-fit flex-wrap items-center gap-1 rounded-full border border-[#E5E7EB] bg-white p-1"
+            className="grid w-full grid-cols-3 items-center gap-1 rounded-full border border-[#E5E7EB] bg-white p-1 sm:inline-flex sm:w-fit"
           >
             {TABS.map((tab) => {
               const Icon = tab.icon;
@@ -85,7 +85,7 @@ export function ArchitectureDeepDive() {
                   role="tab"
                   aria-selected={selected}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-colors ${
+                  className={`inline-flex items-center justify-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-medium whitespace-nowrap transition-colors sm:gap-1.5 sm:px-3.5 sm:text-[12.5px] ${
                     selected
                       ? "bg-[#0F172A] text-white"
                       : "text-[#64748B] hover:text-[#0F172A]"

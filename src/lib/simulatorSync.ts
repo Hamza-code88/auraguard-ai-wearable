@@ -5,6 +5,7 @@ export interface SimulatorSyncState {
   scenarioId: ScenarioId;
   insideSafeZone: boolean;
   strapLocked: boolean;
+  runNonce?: number;
 }
 
 const defaultMeta =
@@ -14,6 +15,7 @@ let currentState: SimulatorSyncState = {
   scenarioId: defaultMeta.id,
   insideSafeZone: defaultMeta.defaultInsideSafeZone,
   strapLocked: defaultMeta.defaultStrapLocked,
+  runNonce: 0,
 };
 
 type Listener = (state: SimulatorSyncState) => void;
@@ -24,14 +26,21 @@ export function getSimulatorSyncState(): SimulatorSyncState {
 }
 
 export function updateSimulatorSyncState(next: SimulatorSyncState): void {
+  const nextNonce = next.runNonce ?? currentState.runNonce ?? 0;
   if (
     currentState.scenarioId === next.scenarioId &&
     currentState.insideSafeZone === next.insideSafeZone &&
-    currentState.strapLocked === next.strapLocked
+    currentState.strapLocked === next.strapLocked &&
+    (currentState.runNonce ?? 0) === nextNonce
   ) {
     return;
   }
-  currentState = next;
+  currentState = {
+    scenarioId: next.scenarioId,
+    insideSafeZone: next.insideSafeZone,
+    strapLocked: next.strapLocked,
+    runNonce: nextNonce,
+  };
   listeners.forEach((listener) => listener(currentState));
 }
 

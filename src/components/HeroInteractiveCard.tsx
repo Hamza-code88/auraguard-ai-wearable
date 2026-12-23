@@ -82,7 +82,7 @@ export function HeroInteractiveCard() {
         <div
           role="tablist"
           aria-label="Simulate child activity state"
-          className="grid flex-1 grid-cols-3 gap-1 rounded-[14px] border border-[#E5E7EB] bg-[#FAFAFA] p-1"
+          className="flex flex-1 flex-wrap gap-1 rounded-[14px] border border-[#E5E7EB] bg-[#FAFAFA] p-1 sm:grid sm:grid-cols-3"
         >
           {HERO_SCENARIO_IDS.map((id) => {
             const item = getCanonicalScenarioSnapshot(id).scenario;
@@ -94,7 +94,7 @@ export function HeroInteractiveCard() {
                 role="tab"
                 aria-selected={isSelected}
                 onClick={() => handleSelectHeroScenario(id)}
-                className={`tactile-btn relative rounded-[10px] px-2 py-1.5 text-[11.5px] font-medium ${
+                className={`tactile-btn relative flex-1 rounded-[10px] px-2 py-1.5 text-[11px] font-medium whitespace-nowrap sm:text-[11.5px] ${
                   isSelected
                     ? "text-[#0F172A]"
                     : "text-[#64748B] hover:text-[#0F172A]"
@@ -107,7 +107,7 @@ export function HeroInteractiveCard() {
                     className="absolute inset-0 rounded-[10px] border border-[#E5E7EB] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.05)]"
                   />
                 )}
-                <span className="relative z-10 block truncate">{item.label}</span>
+                <span className="relative z-10 block">{item.label}</span>
               </button>
             );
           })}
@@ -145,7 +145,7 @@ export function HeroInteractiveCard() {
           bandOpen={false}
         />
 
-        <div className="space-y-2">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-1">
           {/* 1. Threat Score */}
           <div className="rounded-[14px] border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5">
             <span className="text-[11px] font-medium text-[#64748B]">

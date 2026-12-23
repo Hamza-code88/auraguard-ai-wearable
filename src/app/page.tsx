@@ -9,7 +9,7 @@ import { AgentNetworkSection } from "@/components/AgentNetworkSection";
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-[#FAFAFA] text-[#0F172A]">
+    <div className="min-h-screen overflow-x-hidden bg-[#FAFAFA] text-[#0F172A]">
       <Navbar />
 
       <main>
@@ -45,28 +45,28 @@ export default function HomePage() {
                 </a>
               </div>
 
-              <div className="mt-7 grid grid-cols-3 gap-5 border-t border-[#E5E7EB] pt-5">
+              <div className="mt-7 grid grid-cols-3 gap-3 border-t border-[#E5E7EB] pt-5 sm:gap-5">
                 <div>
-                  <p className="font-mono tabular-nums text-[20px] font-semibold tracking-tight text-[#0F172A]">
+                  <p className="font-mono tabular-nums text-[16px] font-semibold tracking-tight whitespace-nowrap text-[#0F172A] sm:text-[20px]">
                     0 taps
                   </p>
-                  <p className="mt-0.5 text-[12.5px] text-[#64748B]">
+                  <p className="mt-0.5 text-[11.5px] text-[#64748B] sm:text-[12.5px]">
                     Manual SOS needed
                   </p>
                 </div>
                 <div>
-                  <p className="font-mono tabular-nums text-[20px] font-semibold tracking-tight text-[#0F172A]">
+                  <p className="font-mono tabular-nums text-[16px] font-semibold tracking-tight whitespace-nowrap text-[#0F172A] sm:text-[20px]">
                     4 checks
                   </p>
-                  <p className="mt-0.5 text-[12.5px] text-[#64748B]">
+                  <p className="mt-0.5 text-[11.5px] text-[#64748B] sm:text-[12.5px]">
                     Heart, sweat, motion, GPS
                   </p>
                 </div>
                 <div>
-                  <p className="font-mono tabular-nums text-[20px] font-semibold tracking-tight text-[#0F172A]">
+                  <p className="font-mono tabular-nums text-[16px] font-semibold tracking-tight whitespace-nowrap text-[#0F172A] sm:text-[20px]">
                     LTE-M SIM
                   </p>
-                  <p className="mt-0.5 text-[12.5px] text-[#64748B]">
+                  <p className="mt-0.5 text-[11.5px] text-[#64748B] sm:text-[12.5px]">
                     Works without Wi-Fi
                   </p>
                 </div>
@@ -96,10 +96,10 @@ export default function HomePage() {
           <div className="mx-auto max-w-6xl px-6">
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-[0.85fr_1.15fr] lg:items-start">
               <div>
-                <h2 className="text-[26px] leading-[1.15] font-semibold tracking-[-0.025em] text-[#0F172A] sm:text-[32px]">
+                <h2 className="text-[24px] leading-[1.22] font-semibold tracking-[-0.025em] text-[#0F172A] sm:text-[32px]">
                   Why SOS buttons fail kids in danger
                 </h2>
-                <p className="mt-2.5 text-[14px] leading-[1.55] text-[#475569]">
+                <p className="mt-3 text-[14px] leading-[1.6] text-[#475569]">
                   Built for ages 4 to 14 on commutes, playgrounds, and care
                   settings when a child cannot press a button.
                 </p>

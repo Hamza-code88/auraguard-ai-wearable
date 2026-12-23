@@ -1315,6 +1315,21 @@ function BlenderWatchAssembly({
         }
       });
     }
+    // Smoothly turn watch toward clasp side on Unlock / Strap Cut, and back to 3/4 front on Lock
+    if (groupRef.current) {
+      const targetYaw = exploded
+        ? -0.45
+        : bandOpen
+          ? -0.18
+          : !compact && (!strapLocked || !tamperIntact)
+            ? -1.78
+            : -0.48;
+      groupRef.current.rotation.y = THREE.MathUtils.lerp(
+        groupRef.current.rotation.y,
+        targetYaw,
+        Math.min(1, delta * 4.5)
+      );
+    }
   });
 
   const showOpenScale = bandOpen && !exploded;
@@ -1330,13 +1345,6 @@ function BlenderWatchAssembly({
     <group
       ref={groupRef}
       scale={targetScale}
-      rotation={
-        exploded
-          ? [0, -0.45, 0]
-          : showOpenScale
-            ? [0, -0.18, 0]
-            : [0, -0.48, 0]
-      }
       position={exploded ? [0, 0.05, 0] : [0, 0, 0.25]}
     >
       <group
@@ -1436,7 +1444,7 @@ export function AuraWatch3D(props: AuraWatch3DProps) {
   return (
     <div
       className={`relative w-full overflow-hidden rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] ${
-        compact ? "h-[270px]" : "h-[430px]"
+        compact ? "h-[215px] sm:h-[270px]" : "h-[310px] sm:h-[380px]"
       }`}
     >
       <Canvas
@@ -1516,7 +1524,8 @@ export function AuraWatch3D(props: AuraWatch3DProps) {
 
       {!compact && !props.exploded && (
         <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white/90 px-3 py-1 text-[11px] font-medium text-[#6B7280] backdrop-blur-sm">
-          <span>360° Drag to Inspect Front, Side &amp; Underside Sensors</span>
+          <span className="sm:hidden">360° Drag Watch</span>
+          <span className="hidden sm:inline">360° Drag to Inspect Front, Side &amp; Underside Sensors</span>
         </div>
       )}
 

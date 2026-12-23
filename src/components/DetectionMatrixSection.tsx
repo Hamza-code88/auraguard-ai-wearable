@@ -57,7 +57,7 @@ export function DetectionMatrixSection() {
         <div
           role="tablist"
           aria-label="Autonomic threat tiers"
-          className="mt-10 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4"
+          className="mt-8 grid grid-cols-2 gap-2.5 lg:grid-cols-4"
         >
           {DETECTION_TIERS.map((tier) => {
             const isSelected = tier.id === active.id;
@@ -140,7 +140,7 @@ export function DetectionMatrixSection() {
                 </p>
               </div>
 
-              <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="mt-6 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
                 <div className="rounded-[16px] border border-[#E5E7EB] bg-white p-4">
                   <div className="flex items-center gap-2 text-[12px] font-medium text-[#64748B]">
                     <Activity

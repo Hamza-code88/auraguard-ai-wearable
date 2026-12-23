@@ -114,58 +114,52 @@ export function TelemetryWaveforms({
   }, [history, accent, isCritical]);
 
   return (
-    <div className="space-y-2.5">
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
       {/* Channel 1: PPG / HRV */}
-      <div className="rounded-xl border border-[#E5E7EB] bg-white p-3">
-        <div className="flex items-center justify-between text-[12px]">
-          <span className="font-medium text-[#64748B]">
-            Heart pulse
-          </span>
-          <span className="tabular-nums font-semibold text-[#111827]">
+      <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-2.5">
+        <div className="flex items-center justify-between text-[11px]">
+          <span className="font-medium text-[#64748B]">Heart pulse</span>
+          <span className="font-mono tabular-nums font-semibold text-[#0F172A]">
             {bpm} BPM
           </span>
         </div>
         <canvas
           ref={ppgRef}
-          width={480}
-          height={54}
-          className="mt-1.5 h-[54px] w-full"
+          width={240}
+          height={32}
+          className="mt-1 h-[32px] w-full"
         />
       </div>
 
       {/* Channel 2: GSR Conductance */}
-      <div className="rounded-xl border border-[#E5E7EB] bg-white p-3">
-        <div className="flex items-center justify-between text-[12px]">
-          <span className="font-medium text-[#64748B]">
-            Skin sweat
-          </span>
-          <span className="tabular-nums font-semibold text-[#111827]">
+      <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-2.5">
+        <div className="flex items-center justify-between text-[11px]">
+          <span className="font-medium text-[#64748B]">Skin sweat</span>
+          <span className="font-mono tabular-nums font-semibold text-[#0F172A]">
             {gsrUs.toFixed(2)} µS
           </span>
         </div>
         <canvas
           ref={gsrRef}
-          width={480}
-          height={54}
-          className="mt-1.5 h-[54px] w-full"
+          width={240}
+          height={32}
+          className="mt-1 h-[32px] w-full"
         />
       </div>
 
       {/* Channel 3: 6-Axis IMU */}
-      <div className="rounded-xl border border-[#E5E7EB] bg-white p-3">
-        <div className="flex items-center justify-between text-[12px]">
-          <span className="font-medium text-[#64748B]">
-            Wrist motion force
-          </span>
-          <span className="tabular-nums font-semibold text-[#111827]">
+      <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-2.5">
+        <div className="flex items-center justify-between text-[11px]">
+          <span className="font-medium text-[#64748B]">Wrist motion</span>
+          <span className="font-mono tabular-nums font-semibold text-[#0F172A]">
             {(imuAccelG * 9.81).toFixed(1)} m/s²
           </span>
         </div>
         <canvas
           ref={imuRef}
-          width={480}
-          height={54}
-          className="mt-1.5 h-[54px] w-full"
+          width={240}
+          height={32}
+          className="mt-1 h-[32px] w-full"
         />
       </div>
     </div>

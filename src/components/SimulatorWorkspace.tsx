@@ -4,21 +4,27 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BatteryCharging,
+  Bell,
   Brain,
   CheckCircle2,
   Cpu,
   Eye,
+  Heart,
+  Home,
   Layers,
   Lock,
+  Map as MapIcon,
   MapPin,
   Mic,
   MicOff,
   QrCode,
   Radio,
+  Settings,
   ShieldAlert,
   ShieldCheck,
   Trash2,
   Unlock,
+  Wifi,
 } from "lucide-react";
 import { APP_NAME, DEMO_DEVICE_CODE } from "@/lib/config";
 import { evaluateThreat } from "@/lib/threatEngine";
@@ -149,6 +155,7 @@ export function SimulatorWorkspace() {
   );
   const [incidents, setIncidents] = useState<IncidentAlert[]>([]);
   const [incidentsLoading] = useState<boolean>(false);
+  const [appTab, setAppTab] = useState<"home" | "map" | "alerts" | "settings">("home");
   const [baseCenter, setBaseCenter] = useState<{
     lat: number;
     lng: number;
@@ -255,6 +262,8 @@ export function SimulatorWorkspace() {
   const lastPhoneLocationKeyRef = useRef<string>("");
   const phoneTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const broadcastRef = useRef<BroadcastChannel | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const sirenTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const [history, setHistory] = useState<
     Array<{ ppg: number; gsr: number; imu: number }>
@@ -568,6 +577,12 @@ export function SimulatorWorkspace() {
     setScenarioId(meta.id);
     setInsideSafeZone(meta.defaultInsideSafeZone);
     setStrapLocked(meta.defaultStrapLocked);
+    updateSimulatorSyncState({
+      scenarioId: meta.id,
+      insideSafeZone: meta.defaultInsideSafeZone,
+      strapLocked: meta.defaultStrapLocked,
+      runNonce: Date.now(),
+    });
 
     void fetch("/api/device", {
       method: "PATCH",
@@ -600,6 +615,61 @@ export function SimulatorWorkspace() {
 
   const isCritical = assessment.threatLevel === "CRITICAL";
   const isTampered = !currentSample.tamperLoopIntact;
+
+  // Web Audio dual-tone emergency siren when CRITICAL and unmuted
+  useEffect(() => {
+    if (!isCritical || sirenMuted) {
+      if (sirenTimerRef.current) {
+        clearInterval(sirenTimerRef.current);
+        sirenTimerRef.current = null;
+      }
+      return;
+    }
+
+    const playBeep = () => {
+      try {
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext })
+            .webkitAudioContext;
+        if (!AudioCtx) return;
+
+        if (!audioCtxRef.current) {
+          audioCtxRef.current = new AudioCtx();
+        }
+        const ctx = audioCtxRef.current;
+        if (ctx.state === "suspended") {
+          void ctx.resume();
+        }
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.linearRampToValueAtTime(660, ctx.currentTime + 0.25);
+
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.36);
+      } catch {
+        // Browser autoplay policy may block until user interacts
+      }
+    };
+
+    playBeep();
+    sirenTimerRef.current = setInterval(playBeep, 900);
+
+    return () => {
+      if (sirenTimerRef.current) {
+        clearInterval(sirenTimerRef.current);
+        sirenTimerRef.current = null;
+      }
+    };
+  }, [isCritical, sirenMuted]);
   const radioMode = assessment.supercapActive
     ? "Supercap emergency burst (LTE-M)"
     : isCritical
@@ -645,7 +715,7 @@ export function SimulatorWorkspace() {
       </div>
 
       {/* Split-Screen Grid */}
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_380px]">
         {/* LEFT PANEL: CHILD'S WATCH */}
         <section className="space-y-4 rounded-[24px] border border-[#E5E7EB] bg-white p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -763,7 +833,7 @@ export function SimulatorWorkspace() {
               </button>
             </div>
 
-            <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:pb-0 [&::-webkit-scrollbar]:hidden">
               {SCENARIOS.map((sc) => {
                 const active = sc.id === scenarioId;
                 const dangerScenario =
@@ -775,25 +845,17 @@ export function SimulatorWorkspace() {
                   <button
                     key={sc.id}
                     type="button"
+                    title={sc.shortTag}
                     onClick={() => handleSelectScenario(sc.id)}
-                    className={`tactile-btn rounded-xl border px-3 py-2.5 text-left ${
+                    className={`tactile-btn shrink-0 rounded-full border px-3 py-1.5 text-[11.5px] font-medium whitespace-nowrap transition-colors ${
                       active
                         ? dangerScenario
-                          ? "border-[#EF4444] bg-[#EF4444]/8 text-[#0F172A]"
+                          ? "border-[#EF4444] bg-[#FEF2F2] text-[#DC2626]"
                           : "border-[#0F172A] bg-[#0F172A] text-white"
-                        : "border-[#E5E7EB] bg-[#FAFAFA] text-[#0F172A] hover:border-[#CBD5E1]"
+                        : "border-[#E5E7EB] bg-[#FAFAFA] text-[#475569] hover:border-[#CBD5E1] hover:text-[#0F172A]"
                     }`}
                   >
-                    <p className="text-[12px] font-semibold">{sc.label}</p>
-                    <p
-                      className={`mt-0.5 text-[10px] ${
-                        active && !dangerScenario
-                          ? "text-white/75"
-                          : "text-[#64748B]"
-                      }`}
-                    >
-                      {sc.shortTag}
-                    </p>
+                    {sc.label}
                   </button>
                 );
               })}
@@ -808,21 +870,20 @@ export function SimulatorWorkspace() {
             history={history}
           />
 
-          {/* Live Neural Classifier Output */}
-          <div className="rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] p-4">
+          {/* Compact Neural Classifier + Browser Privacy Strip */}
+          <div className="rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-[12px] font-semibold text-[#0F172A]">
-                <Brain className="h-4 w-4 text-[#0EA5E9]" />
-                <span>Trained neural classifier</span>
+              <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[#0F172A]">
+                <Brain className="h-3.5 w-3.5 text-[#0EA5E9]" />
+                <span>On-watch neural classifier</span>
               </div>
-              <span className="font-mono tabular-nums text-[11px] text-[#64748B]">
-                {assessment.modelInference.modelName} (
-                {assessment.modelInference.validationAccuracyPct}% val acc · n=
-                {assessment.modelInference.totalSamples})
+              <span className="font-mono tabular-nums text-[10.5px] text-[#64748B]">
+                {assessment.modelInference.modelName} ·{" "}
+                {assessment.modelInference.validationAccuracyPct}% acc
               </span>
             </div>
 
-            <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
+            <div className="mt-2 grid grid-cols-4 gap-1.5 text-[10.5px]">
               {(
                 [
                   ["Safe", assessment.modelInference.probabilities.SAFE],
@@ -836,7 +897,7 @@ export function SimulatorWorkspace() {
                 return (
                   <div
                     key={label}
-                    className="rounded-xl border border-[#E5E7EB] bg-white px-2.5 py-2"
+                    className="rounded-lg border border-[#E5E7EB] bg-white px-2 py-1.5"
                   >
                     <div className="flex items-center justify-between text-[#64748B]">
                       <span>{label}</span>
@@ -844,7 +905,7 @@ export function SimulatorWorkspace() {
                         {pct}%
                       </span>
                     </div>
-                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E5E7EB]">
+                    <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[#E5E7EB]">
                       <div
                         className="h-full rounded-full transition-all duration-150"
                         style={{
@@ -857,289 +918,425 @@ export function SimulatorWorkspace() {
                 );
               })}
             </div>
-          </div>
 
-          <div className="flex items-start gap-3 rounded-2xl border border-[#10B981]/25 bg-[#10B981]/6 px-4 py-3">
-            <Cpu className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
-            <div className="text-[12px]">
-              <p className="font-semibold text-[#0F172A]">
-                Sensor checks run in your browser without streaming raw data
-              </p>
-              <p className="mt-0.5 text-[#475569]">{assessment.explanation}</p>
+            <div className="mt-2 flex items-center gap-2 border-t border-[#E5E7EB] pt-2 text-[11px] text-[#475569]">
+              <Cpu className="h-3.5 w-3.5 shrink-0 text-[#10B981]" />
+              <span className="truncate">{assessment.explanation}</span>
             </div>
           </div>
         </section>
 
         {/* RIGHT PANEL: PARENT COMMAND CENTER */}
-        <section className="space-y-4 rounded-[24px] border border-[#E5E7EB] bg-white p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-[18px] font-semibold tracking-tight text-[#0F172A]">
-              Parent Command Center
-            </h3>
-
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-semibold ${
-                isCritical
-                  ? "border-[#EF4444]/30 bg-[#EF4444]/10 text-[#EF4444]"
-                  : "border-[#10B981]/30 bg-[#10B981]/10 text-[#10B981]"
-              }`}
-            >
-              {isCritical ? (
-                <ShieldAlert className="h-3.5 w-3.5" />
-              ) : (
-                <ShieldCheck className="h-3.5 w-3.5" />
-              )}
-              {assessment.threatLevel}
-            </span>
-          </div>
-
-          <ThreatGauge
-            score={assessment.threatScore}
-            level={assessment.threatLevel}
-            falseAlarmSuppressed={assessment.falseAlarmSuppressed}
-            sirenMuted={sirenMuted}
-            onToggleMute={() => setSirenMuted((m) => !m)}
-          />
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="flex justify-center lg:sticky lg:top-20 lg:items-start">
+          <section
+            aria-label="AuraGuard Parent Mobile App"
+            className="flex h-[610px] w-full max-w-[355px] flex-col overflow-hidden rounded-[38px] border-[7px] border-[#18181B] bg-white shadow-[0_24px_60px_-24px_rgba(15,23,42,0.24)] ring-1 ring-[#E5E7EB]"
+          >
+            {/* Full-Bleed Status Hero (Deep Slate / Amber / Critical Red) */}
             <div
-              className={`flex items-center justify-between rounded-2xl border p-4 ${
-                isTampered
-                  ? "border-[#EF4444]/40 bg-[#EF4444]/5"
-                  : "border-[#E5E7EB] bg-[#FAFAFA]"
+              className={`px-5 pt-3.5 pb-7 text-white transition-colors duration-300 ${
+                isCritical
+                  ? "bg-[#DC2626]"
+                  : assessment.falseAlarmSuppressed
+                    ? "bg-[#B45309]"
+                    : "bg-[#0F172A]"
               }`}
             >
-              <div>
-                <p className="text-[12px] font-medium text-[#64748B]">
-                  Wrist clasp
-                </p>
-                <p
-                  className={`mt-1 text-[15px] font-semibold ${
-                    isTampered ? "text-[#EF4444]" : "text-[#0F172A]"
-                  }`}
-                >
-                  {isTampered
-                    ? "Tamper alert (Strap cut)"
-                    : strapLocked
-                      ? "Locked by parent"
-                      : "Unlocked by parent"}
-                </p>
+              <div className="flex items-center justify-between text-[11px] font-medium text-white/75">
+                <span className="font-mono tabular-nums">9:41</span>
+                <span className="font-semibold tracking-tight text-white">
+                  {APP_NAME}
+                </span>
+                <span className="font-mono text-[10px]">LTE-M</span>
               </div>
 
-              {!isTampered && (
-                <button
-                  type="button"
-                  onClick={handleToggleStrapLock}
-                  className={`tactile-btn inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[12px] font-medium text-white ${
-                    strapLocked ? "bg-[#0F172A]" : "bg-[#10B981]"
-                  }`}
-                >
-                  {strapLocked ? (
-                    <>
-                      <Unlock className="h-3.5 w-3.5" />
-                      <span>Unlock</span>
-                    </>
-                  ) : (
-                    <>
-                      <Lock className="h-3.5 w-3.5" />
-                      <span>Lock</span>
-                    </>
-                  )}
-                </button>
-              )}
-            </div>
-
-            <div className="rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] p-4">
-              <p className="text-[12px] font-medium text-[#64748B]">
-                Microphone
-              </p>
-              <div className="mt-1 flex items-center gap-2">
-                {assessment.recordAudioClip ? (
-                  <>
-                    <Mic className="h-4 w-4 text-[#EF4444]" />
-                    <span className="text-[14px] font-semibold text-[#EF4444]">
-                      Recording 10s clip
+              <div className="mt-4 flex items-end justify-between">
+                <div>
+                  <p className="text-[11px] font-medium text-white/75">
+                    {isCritical
+                      ? "Critical alert"
+                      : assessment.falseAlarmSuppressed
+                        ? "Active play"
+                        : "Calm activity"}
+                  </p>
+                  <div className="mt-0.5 flex items-baseline gap-1">
+                    <span className="font-mono tabular-nums text-[36px] leading-none font-bold">
+                      {assessment.threatScore}
                     </span>
-                  </>
-                ) : (
-                  <>
-                    <MicOff className="h-4 w-4 text-[#64748B]" />
-                    <span className="text-[14px] font-semibold text-[#0F172A]">
-                      {assessment.audioBufferArmed ? "Ready to record" : "Off"}
-                    </span>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
+                    <span className="text-[12px] text-white/70">/100</span>
+                  </div>
+                </div>
 
-          <div className="grid grid-cols-3 gap-2.5 text-[12px]">
-            <div className="rounded-xl border border-[#E5E7EB] bg-white px-3 py-2.5">
-              <p className="text-[#64748B]">Strap wire</p>
-              <p
-                className={`mt-1 font-semibold ${
-                  currentSample.tamperLoopIntact
-                    ? "text-[#10B981]"
-                    : "text-[#EF4444]"
-                }`}
-              >
-                {currentSample.tamperLoopIntact ? "Intact" : "Cut"}
-              </p>
-            </div>
-            <div className="rounded-xl border border-[#E5E7EB] bg-white px-3 py-2.5">
-              <span className="flex items-center gap-1 text-[#64748B]">
-                <Eye className="h-3 w-3" /> Skin contact
-              </span>
-              <p
-                className={`mt-1 font-semibold ${
-                  currentSample.skinContactOptical
-                    ? "text-[#10B981]"
-                    : "text-[#EF4444]"
-                }`}
-              >
-                {currentSample.skinContactOptical ? "On wrist" : "Removed"}
-              </p>
-            </div>
-            <div className="rounded-xl border border-[#E5E7EB] bg-white px-3 py-2.5">
-              <span className="flex items-center gap-1 text-[#64748B]">
-                <BatteryCharging className="h-3 w-3" /> Backup power
-              </span>
-              <p
-                className={`mt-1 font-semibold ${
-                  assessment.supercapActive
-                    ? "text-[#EF4444]"
-                    : "text-[#0F172A]"
-                }`}
-              >
-                {assessment.supercapActive ? "Active" : "Standby"}
-              </p>
-            </div>
-          </div>
-
-          <div>
-            <div className="mb-2 flex items-center justify-between text-[12px]">
-              <span className="font-semibold text-[#64748B]">
-                Safe-Zone map
-              </span>
-              <span className="font-mono tabular-nums text-[#475569]">
-                {activeCoords.lat.toFixed(4)}, {activeCoords.lng.toFixed(4)}
-              </span>
-            </div>
-            <SafeZoneMap
-              centerLat={baseCenter.lat}
-              centerLng={baseCenter.lng}
-              lat={activeCoords.lat}
-              lng={activeCoords.lng}
-              insideSafeZone={insideSafeZone}
-              isCritical={isCritical}
-            />
-            <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#64748B]">
-              <span>
-                {gpsNotice
-                  ? gpsNotice
-                  : baseCenter.isLiveGps
-                    ? "Live device GPS"
-                    : "Demo location: Karachi"}
-              </span>
-              <div className="flex items-center gap-3">
-                {baseCenter.isLiveGps && (
+                {isCritical ? (
                   <button
                     type="button"
-                    onClick={() => {
-                      lastPhoneLocationKeyRef.current = "";
-                      setGpsNotice("");
-                      setBaseCenter({
-                        lat: SAFE_ZONE_CENTER.lat,
-                        lng: SAFE_ZONE_CENTER.lng,
-                        name: SAFE_ZONE_CENTER.name,
-                        isLiveGps: false,
-                      });
-                    }}
-                    className="font-medium text-[#64748B] hover:text-[#0F172A] hover:underline"
+                    onClick={() => setSirenMuted((m) => !m)}
+                    className="rounded-full bg-white/15 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-xs hover:bg-white/25"
                   >
-                    Reset demo
+                    {sirenMuted ? "Unmute siren" : "Mute siren"}
                   </button>
+                ) : (
+                  <span className="rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-white">
+                    {assessment.falseAlarmSuppressed ? "Play" : "Safe"}
+                  </span>
                 )}
-                <button
-                  type="button"
-                  disabled={locating}
-                  onClick={() => requestRealLocation(true)}
-                  className="font-medium text-[#0EA5E9] hover:underline disabled:opacity-60"
-                >
-                  {locating ? "Locating..." : "Use my location"}
-                </button>
               </div>
             </div>
-          </div>
 
-          <div>
-            <div className="flex items-center justify-between">
-              <p className="text-[12px] font-semibold text-[#64748B]">
-                Parent alert log
-              </p>
-              {incidents.length > 0 && (
-                <button
-                  type="button"
-                  onClick={handleClearIncidents}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#64748B] hover:text-[#EF4444]"
-                >
-                  <Trash2 className="h-3 w-3" />
-                  <span>Clear</span>
-                </button>
-              )}
-            </div>
-
-            <div className="mt-2.5 max-h-[200px] space-y-2.5 overflow-y-auto pr-1">
-              {incidentsLoading ? (
-                <div className="rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] px-4 py-3.5 text-[13px] text-[#64748B]">
-                  Loading alert log...
-                </div>
-              ) : incidents.length === 0 ? (
-                <div className="flex items-center gap-2.5 rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] px-4 py-3.5 text-[13px] text-[#64748B]">
-                  <CheckCircle2 className="h-4 w-4 text-[#10B981]" />
-                  <span>
-                    No alerts yet. Pick{" "}
-                    <strong className="text-[#0F172A]">
-                      Bad Touch / Panic
-                    </strong>
-                    , <strong className="text-[#0F172A]">3x Wrist SOS</strong>,
-                    or <strong className="text-[#0F172A]">Strap Cut</strong> on
-                    the left to test a parent alert.
-                  </span>
-                </div>
-              ) : (
-                incidents.map((inc) => {
-                  const formattedTime = formatAlertTimestamp(inc.created_at);
-                  return (
-                    <div
-                      key={inc.id}
-                      className="rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] p-3.5"
-                    >
-                      <div className="flex items-center justify-between gap-2 text-[11px]">
-                        <span className="font-semibold text-[#EF4444]">
-                          {inc.event_type} (Score {inc.threat_score}/100)
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono tabular-nums text-[10px] text-[#64748B]">
-                            {formattedTime}
+            {/* Overlapping Clean White Sheet */}
+            <div className="-mt-4 flex flex-1 flex-col overflow-hidden rounded-t-[24px] bg-white">
+              <div className="flex-1 overflow-y-auto px-4 pt-3 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {appTab === "home" && (
+                  <div className="space-y-3">
+                    {/* Show live map on Home ONLY on Critical/Red alert */}
+                    {isCritical && (
+                      <div className="overflow-hidden rounded-2xl border border-[#EF4444]/30 bg-[#FEF2F2]/40 p-2">
+                        <div className="mb-1.5 flex items-center justify-between text-[11px]">
+                          <span className="font-semibold text-[#DC2626]">
+                            {insideSafeZone
+                              ? "Inside Safe Zone"
+                              : "Outside Safe Zone"}
                           </span>
-                          <span className="rounded-full border border-[#E5E7EB] bg-white px-2 py-0.5 text-[10px] font-medium text-[#64748B]">
-                            {inc.triage_provider === "local-fallback"
-                              ? "Built-in summary"
-                              : inc.triage_provider}
-                          </span>
+                          <button
+                            type="button"
+                            disabled={locating}
+                            onClick={() => requestRealLocation(true)}
+                            className="font-medium text-[#0284C7] hover:underline disabled:opacity-60"
+                          >
+                            {locating ? "Locating..." : "Use my location"}
+                          </button>
                         </div>
+                        <SafeZoneMap
+                          centerLat={baseCenter.lat}
+                          centerLng={baseCenter.lng}
+                          lat={activeCoords.lat}
+                          lng={activeCoords.lng}
+                          insideSafeZone={insideSafeZone}
+                          isCritical={isCritical}
+                        />
                       </div>
-                      <p className="mt-1.5 text-[13px] leading-relaxed text-[#0F172A]">
-                        {inc.ai_summary}
-                      </p>
+                    )}
+
+                    {/* Native iOS-style List Rows (zero boxed cards) */}
+                    <div className="divide-y divide-[#F1F5F9]">
+                      {/* Row 1: Wrist Clasp with native pill switch */}
+                      <div className="flex items-center justify-between py-3">
+                        <div>
+                          <p className="text-[13px] font-semibold text-[#0F172A]">
+                            Wrist clasp
+                          </p>
+                          <p
+                            className={`text-[11.5px] ${
+                              isTampered ? "text-[#EF4444]" : "text-[#64748B]"
+                            }`}
+                          >
+                            {isTampered
+                              ? "Tamper alert — strap cut"
+                              : strapLocked
+                                ? "Locked by parent"
+                                : "Unlocked"}
+                          </p>
+                        </div>
+                        {!isTampered && (
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={strapLocked}
+                            aria-label={
+                              strapLocked ? "Unlock watch" : "Lock watch"
+                            }
+                            onClick={handleToggleStrapLock}
+                            className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full p-0.5 transition-colors ${
+                              strapLocked ? "bg-[#0F172A]" : "bg-[#E2E8F0]"
+                            }`}
+                          >
+                            <span
+                              className={`h-6 w-6 rounded-full bg-white shadow-xs transition-transform ${
+                                strapLocked ? "translate-x-5" : "translate-x-0"
+                              }`}
+                            />
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Row 2: Location */}
+                      <div className="flex items-center justify-between py-3">
+                        <div>
+                          <p className="text-[13px] font-semibold text-[#0F172A]">
+                            Location
+                          </p>
+                          <p className="text-[11.5px] text-[#64748B]">
+                            {insideSafeZone
+                              ? "Inside School Safe Zone"
+                              : "Outside Safe Zone"}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setAppTab("map")}
+                          className="text-[12px] font-medium text-[#0284C7] hover:underline"
+                        >
+                          Map ›
+                        </button>
+                      </div>
+
+                      {/* Row 3: Heart Rate */}
+                      <div className="flex items-center justify-between py-3">
+                        <div>
+                          <p className="text-[13px] font-semibold text-[#0F172A]">
+                            Heart rate
+                          </p>
+                          <p className="text-[11.5px] text-[#64748B]">
+                            {assessment.falseAlarmSuppressed
+                              ? "Steady running rhythm"
+                              : "Live watch pulse"}
+                          </p>
+                        </div>
+                        <span className="font-mono tabular-nums text-[15px] font-semibold text-[#0F172A]">
+                          {currentSample.bpm} bpm
+                        </span>
+                      </div>
+
+                      {/* Row 4: Audio & Tamper Wire */}
+                      <div className="flex items-center justify-between py-3">
+                        <div>
+                          <p className="text-[13px] font-semibold text-[#0F172A]">
+                            Sensors &amp; audio
+                          </p>
+                          <p className="text-[11.5px] text-[#64748B]">
+                            {assessment.recordAudioClip
+                              ? "Recording 10s clip"
+                              : assessment.audioBufferArmed
+                                ? "Mic armed"
+                                : "Mic off"}{" "}
+                            ·{" "}
+                            {currentSample.tamperLoopIntact
+                              ? "Wire intact"
+                              : "Wire cut"}
+                          </p>
+                        </div>
+                        <span
+                          className={`text-[12px] font-semibold ${
+                            !currentSample.skinContactOptical ||
+                            !currentSample.tamperLoopIntact
+                              ? "text-[#EF4444]"
+                              : "text-[#10B981]"
+                          }`}
+                        >
+                          {currentSample.skinContactOptical
+                            ? "On wrist"
+                            : "Removed"}
+                        </span>
+                      </div>
                     </div>
+                  </div>
+                )}
+
+                {appTab === "map" && (
+                  <div className="space-y-2.5 pt-1">
+                    <div className="flex items-center justify-between text-[12px]">
+                      <span className="font-semibold text-[#0F172A]">
+                        Live GPS
+                      </span>
+                      <span className="font-mono tabular-nums text-[11px] text-[#64748B]">
+                        {activeCoords.lat.toFixed(4)},{" "}
+                        {activeCoords.lng.toFixed(4)}
+                      </span>
+                    </div>
+                    <SafeZoneMap
+                      centerLat={baseCenter.lat}
+                      centerLng={baseCenter.lng}
+                      lat={activeCoords.lat}
+                      lng={activeCoords.lng}
+                      insideSafeZone={insideSafeZone}
+                      isCritical={isCritical}
+                    />
+                    <div className="flex items-center justify-between pt-1 text-[11.5px]">
+                      <span className="text-[#64748B]">
+                        {gpsNotice
+                          ? gpsNotice
+                          : baseCenter.isLiveGps
+                            ? "Live device GPS"
+                            : "Demo: Karachi"}
+                      </span>
+                      <div className="flex items-center gap-3">
+                        {baseCenter.isLiveGps && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              lastPhoneLocationKeyRef.current = "";
+                              setGpsNotice("");
+                              setBaseCenter({
+                                lat: SAFE_ZONE_CENTER.lat,
+                                lng: SAFE_ZONE_CENTER.lng,
+                                name: SAFE_ZONE_CENTER.name,
+                                isLiveGps: false,
+                              });
+                            }}
+                            className="font-medium text-[#64748B] hover:text-[#0F172A]"
+                          >
+                            Reset
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          disabled={locating}
+                          onClick={() => requestRealLocation(true)}
+                          className="font-semibold text-[#0284C7] hover:underline disabled:opacity-60"
+                        >
+                          {locating ? "Locating..." : "Use my location"}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {appTab === "alerts" && (
+                  <div className="space-y-2.5 pt-1">
+                    <div className="flex items-center justify-between">
+                      <p className="text-[13px] font-semibold text-[#0F172A]">
+                        Alert history
+                      </p>
+                      {incidents.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={handleClearIncidents}
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-[#64748B] hover:text-[#EF4444]"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          <span>Clear</span>
+                        </button>
+                      )}
+                    </div>
+
+                    {incidentsLoading ? (
+                      <p className="py-6 text-center text-[12px] text-[#64748B]">
+                        Loading alert log...
+                      </p>
+                    ) : incidents.length === 0 ? (
+                      <div className="flex items-center gap-2.5 rounded-2xl bg-[#F8FAFC] p-3.5 text-[12px] text-[#64748B]">
+                        <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
+                        <span>
+                          No alerts yet. Trigger Panic, 3x Wrist SOS, or Strap
+                          Cut on the watch to test.
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-[#F1F5F9]">
+                        {incidents.map((inc) => (
+                          <div key={inc.id} className="py-2.5">
+                            <div className="flex items-center justify-between text-[11px]">
+                              <span className="font-semibold text-[#EF4444]">
+                                {inc.event_type} · {inc.threat_score}/100
+                              </span>
+                              <span className="font-mono tabular-nums text-[#64748B]">
+                                {formatAlertTimestamp(inc.created_at)}
+                              </span>
+                            </div>
+                            <p className="mt-1 text-[12px] leading-snug text-[#0F172A]">
+                              {inc.ai_summary}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {appTab === "settings" && (
+                  <div className="divide-y divide-[#F1F5F9] pt-1">
+                    <div className="flex items-center justify-between py-3 text-[12.5px]">
+                      <span className="text-[#64748B]">Skin contact</span>
+                      <span
+                        className={`font-semibold ${
+                          currentSample.skinContactOptical
+                            ? "text-[#10B981]"
+                            : "text-[#EF4444]"
+                        }`}
+                      >
+                        {currentSample.skinContactOptical
+                          ? "On wrist"
+                          : "Removed"}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between py-3 text-[12.5px]">
+                      <span className="text-[#64748B]">Backup power</span>
+                      <span
+                        className={`font-semibold ${
+                          assessment.supercapActive
+                            ? "text-[#EF4444]"
+                            : "text-[#0F172A]"
+                        }`}
+                      >
+                        {assessment.supercapActive ? "Active" : "Standby"}
+                      </span>
+                    </div>
+                    <div className="pt-3">
+                      <button
+                        type="button"
+                        onClick={() => setPhoneModalOpen(true)}
+                        className="flex w-full items-center justify-between rounded-xl bg-[#F8FAFC] px-3.5 py-2.5 text-[12.5px] font-medium text-[#0F172A] hover:bg-[#F1F5F9]"
+                      >
+                        <span className="flex items-center gap-2">
+                          <QrCode className="h-4 w-4 text-[#0284C7]" />
+                          <span>
+                            {phoneConnected
+                              ? "Phone Motion Bridge Linked"
+                              : "Link Phone Motion (QR)"}
+                          </span>
+                        </span>
+                        <span className="text-[11px] text-[#64748B]">›</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Clean Bottom Tab Dock */}
+              <nav
+                aria-label="Parent app navigation"
+                className="grid grid-cols-4 border-t border-[#F1F5F9] bg-white px-2 py-2"
+              >
+                {[
+                  { id: "home" as const, label: "Home", icon: Home },
+                  { id: "map" as const, label: "Map", icon: MapIcon },
+                  {
+                    id: "alerts" as const,
+                    label: "Alerts",
+                    icon: Bell,
+                    badge: incidents.length,
+                  },
+                  { id: "settings" as const, label: "Device", icon: Settings },
+                ].map((tab) => {
+                  const Icon = tab.icon;
+                  const active = appTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setAppTab(tab.id)}
+                      className={`relative flex flex-col items-center gap-0.5 rounded-xl py-1 text-[10.5px] font-medium transition-colors ${
+                        active
+                          ? "text-[#0F172A]"
+                          : "text-[#94A3B8] hover:text-[#0F172A]"
+                      }`}
+                    >
+                      <span className="relative">
+                        <Icon className="h-4 w-4" />
+                        {tab.badge ? (
+                          <span className="absolute -top-1.5 -right-2 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-[#EF4444] px-1 text-[8.5px] font-bold text-white">
+                            {tab.badge}
+                          </span>
+                        ) : null}
+                      </span>
+                      <span>{tab.label}</span>
+                    </button>
                   );
-                })
-              )}
+                })}
+              </nav>
             </div>
-          </div>
-        </section>
+          </section>
+        </div>
       </div>
 
       <QRMotionBridgeModal
