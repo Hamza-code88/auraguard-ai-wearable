@@ -10,8 +10,11 @@ const AuraWatch3D = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-[270px] w-full items-center justify-center rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] text-[12.5px] text-[#6B7280]">
-        Loading 3D watch...
+      <div className="flex h-[215px] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] sm:h-[270px]">
+        <span className="h-8 w-8 animate-pulse rounded-xl border border-[#CBD5E1] bg-white shadow-xs" />
+        <span className="text-[12px] font-medium text-[#64748B]">
+          Preparing 3D watch...
+        </span>
       </div>
     ),
   }
@@ -135,7 +138,6 @@ export function HeroInteractiveCard() {
       <div className="mt-4 grid grid-cols-1 items-center gap-4 sm:grid-cols-[1.15fr_0.85fr]">
         <AuraWatch3D
           compact
-          modelMode="blender"
           bpm={sample.bpm}
           threatScore={assessment.threatScore}
           threatLevel={assessment.threatLevel}

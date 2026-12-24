@@ -531,7 +531,11 @@ export function AgentNetworkSection() {
           >
             <Play className="h-3 w-3 fill-current" />
             <span>
-              {running ? "Running..." : "Run 4-Agent Network"}
+              {running
+                ? "Running..."
+                : runResult
+                  ? "Re-run Pipeline"
+                  : "Run 4-Agent Network"}
             </span>
           </button>
         </div>

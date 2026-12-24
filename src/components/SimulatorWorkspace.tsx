@@ -53,8 +53,11 @@ const AuraWatch3D = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-[410px] w-full items-center justify-center rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] text-[13px] text-[#6B7280]">
-        Loading 3D watch...
+      <div className="flex h-[310px] w-full flex-col items-center justify-center gap-2.5 rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] sm:h-[380px]">
+        <span className="h-9 w-9 animate-pulse rounded-xl border border-[#CBD5E1] bg-white shadow-xs" />
+        <span className="text-[12.5px] font-medium text-[#64748B]">
+          Preparing 3D watch...
+        </span>
       </div>
     ),
   }
@@ -143,7 +146,6 @@ export function SimulatorWorkspace() {
   const [strapLocked, setStrapLocked] = useState<boolean>(true);
   const [exploded, setExploded] = useState<boolean>(false);
   const [bandOpen, setBandOpen] = useState<boolean>(false);
-  const [modelMode, setModelMode] = useState<"blender" | "threejs">("blender");
   const [selectedPart, setSelectedPart] = useState<string | null>(null);
   const [sirenMuted, setSirenMuted] = useState<boolean>(false);
   const [tick, setTick] = useState<number>(0);
@@ -724,47 +726,27 @@ export function SimulatorWorkspace() {
             </h3>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex rounded-full border border-[#E5E7EB] bg-[#FAFAFA] p-0.5 text-[11px] font-medium">
-                <button
-                  type="button"
-                  onClick={() => setModelMode("blender")}
-                  className={`rounded-full px-2.5 py-1 transition-colors ${
-                    modelMode === "blender"
-                      ? "bg-[#0F172A] text-white"
-                      : "text-[#475569] hover:text-[#0F172A]"
-                  }`}
-                >
-                  Blender Model
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setModelMode("threejs")}
-                  className={`rounded-full px-2.5 py-1 transition-colors ${
-                    modelMode === "threejs"
-                      ? "bg-[#0F172A] text-white"
-                      : "text-[#475569] hover:text-[#0F172A]"
-                  }`}
-                >
-                  Live 3D
-                </button>
-              </div>
-
               <button
                 type="button"
-                onClick={() => setBandOpen((b) => !b)}
+                onClick={() => {
+                  setBandOpen((b) => !b);
+                  setExploded(false);
+                  setSelectedPart(null);
+                }}
                 className={`tactile-btn inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[12px] font-medium ${
                   bandOpen
                     ? "border-[#0F172A] bg-[#0F172A] text-white"
                     : "border-[#E5E7EB] bg-[#FAFAFA] text-[#0F172A] hover:border-[#CBD5E1]"
                 }`}
               >
-                <span>{bandOpen ? "Close Loop Band" : "Open Band"}</span>
+                <span>{bandOpen ? "Close Band" : "Open Band"}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => {
                   setExploded((e) => !e);
+                  setBandOpen(false);
                   setSelectedPart(null);
                 }}
                 className={`tactile-btn inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[12px] font-medium ${
@@ -791,7 +773,6 @@ export function SimulatorWorkspace() {
             bandOpen={bandOpen}
             selectedPart={selectedPart}
             onSelectPart={setSelectedPart}
-            modelMode={modelMode}
           />
 
           {exploded && selectedPart && PART_DETAILS[selectedPart] && (
@@ -1067,7 +1048,18 @@ export function SimulatorWorkspace() {
                           </p>
                           <p className="text-[11.5px] text-[#64748B]">
                             {insideSafeZone
-                              ? "Inside School Safe Zone"
+                              ? (() => {
+                                  const lbl = baseCenter.isLiveGps
+                                    ? baseCenter.name
+                                    : (
+                                        SCENARIOS.find(
+                                          (s) => s.id === scenarioId
+                                        ) ?? SCENARIOS[0]
+                                      ).coords.zoneLabel;
+                                  return lbl.startsWith("Inside ")
+                                    ? lbl
+                                    : `Inside ${lbl}`;
+                                })()
                               : "Outside Safe Zone"}
                           </p>
                         </div>
@@ -1245,7 +1237,31 @@ export function SimulatorWorkspace() {
 
                 {appTab === "settings" && (
                   <div className="divide-y divide-[#F1F5F9] pt-1">
-                    <div className="flex items-center justify-between py-3 text-[12.5px]">
+                    <div className="flex items-center justify-between py-2.5 text-[12.5px]">
+                      <span className="text-[#64748B]">Device ID</span>
+                      <span className="font-mono text-[11.5px] font-semibold text-[#0F172A]">
+                        {DEMO_DEVICE_CODE}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between py-2.5 text-[12.5px]">
+                      <span className="text-[#64748B]">Radio link</span>
+                      <span className="font-medium text-[#0F172A]">
+                        {assessment.supercapActive ? "Emergency burst" : "LTE-M eSIM"}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between py-2.5 text-[12.5px]">
+                      <span className="text-[#64748B]">Strap wire</span>
+                      <span
+                        className={`font-semibold ${
+                          currentSample.tamperLoopIntact
+                            ? "text-[#10B981]"
+                            : "text-[#EF4444]"
+                        }`}
+                      >
+                        {currentSample.tamperLoopIntact ? "Intact" : "Cut"}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between py-2.5 text-[12.5px]">
                       <span className="text-[#64748B]">Skin contact</span>
                       <span
                         className={`font-semibold ${
@@ -1259,7 +1275,7 @@ export function SimulatorWorkspace() {
                           : "Removed"}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between py-3 text-[12.5px]">
+                    <div className="flex items-center justify-between py-2.5 text-[12.5px]">
                       <span className="text-[#64748B]">Backup power</span>
                       <span
                         className={`font-semibold ${
@@ -1271,7 +1287,13 @@ export function SimulatorWorkspace() {
                         {assessment.supercapActive ? "Active" : "Standby"}
                       </span>
                     </div>
-                    <div className="pt-3">
+                    <div className="flex items-center justify-between py-2.5 text-[12.5px]">
+                      <span className="text-[#64748B]">AI model</span>
+                      <span className="font-mono text-[11px] text-[#0F172A]">
+                        {assessment.modelInference.modelName}
+                      </span>
+                    </div>
+                    <div className="pt-2.5">
                       <button
                         type="button"
                         onClick={() => setPhoneModalOpen(true)}
