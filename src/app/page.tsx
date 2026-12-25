@@ -5,7 +5,6 @@ import { Navbar } from "@/components/Navbar";
 import { HeroInteractiveCard } from "@/components/HeroInteractiveCard";
 import { SimulatorWorkspace } from "@/components/SimulatorWorkspace";
 import { ArchitectureDeepDive } from "@/components/ArchitectureDeepDive";
-import { AgentNetworkSection } from "@/components/AgentNetworkSection";
 
 export default function HomePage() {
   return (
@@ -85,10 +84,7 @@ export default function HomePage() {
           <SimulatorWorkspace />
         </section>
 
-        {/* 3. 4-AGENT RESPONSE PIPELINE */}
-        <AgentNetworkSection />
-
-        {/* 4. WHY SOS BUTTONS FAIL & COMPARISON */}
+        {/* 3. WHY SOS BUTTONS FAIL & COMPARISON */}
         <section
           id="crisis-gap"
           className="border-t border-[#E5E7EB] bg-white py-12 sm:py-14"
@@ -416,8 +412,13 @@ export default function HomePage() {
             <a href="#live-simulator" className="hover:text-[#0F172A]">
               Simulator
             </a>
-            <a href="#agent-network" className="hover:text-[#0F172A]">
-              Agents
+            <a
+              href="/agent-network.json"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-[#0F172A]"
+            >
+              agent-network.json
             </a>
             <a href="#hardware-arch" className="hover:text-[#0F172A]">
               Hardware
