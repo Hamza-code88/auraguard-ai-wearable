@@ -1,0 +1,11 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "links_file": "./links.json",
+  "exports": [
+    {
+      "network": "auraguard",
+      "front_man": "AuraGuardFrontAgent",
+      "description": "AuraGuard child-safety watch simulator network"
+    }
+  ]
+}

@@ -4,6 +4,7 @@ import { AuraGuardWordmark } from "@/components/AuraGuardLogo";
 import { Navbar } from "@/components/Navbar";
 import { HeroInteractiveCard } from "@/components/HeroInteractiveCard";
 import { SimulatorWorkspace } from "@/components/SimulatorWorkspace";
+import { AssistantSection } from "@/components/AssistantSection";
 import { ArchitectureDeepDive } from "@/components/ArchitectureDeepDive";
 
 export default function HomePage() {
@@ -83,6 +84,9 @@ export default function HomePage() {
         >
           <SimulatorWorkspace />
         </section>
+
+        {/* 2B. OFFICIAL OPEN AGENTIC WEB ASSISTANT (NEURO SAN + BYOK) */}
+        <AssistantSection />
 
         {/* 3. WHY SOS BUTTONS FAIL & COMPARISON */}
         <section

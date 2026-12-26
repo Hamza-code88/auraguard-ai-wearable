@@ -50,6 +50,10 @@ import {
   subscribeSimulatorSyncState,
   updateSimulatorSyncState,
 } from "@/lib/simulatorSync";
+import {
+  BOUNDED_SCENARIO_IDS,
+  registerAuraGuardPageBridge,
+} from "@/lib/auraguardBridge";
 import type {
   IncidentAlert,
   MotionBridgePacket,
@@ -755,6 +759,113 @@ export function SimulatorWorkspace() {
     });
   };
 
+  // Register the official Open Agentic Web site-actions bridge on window
+  useEffect(() => {
+    return registerAuraGuardPageBridge({
+      getWatchState: () => {
+        const meta =
+          SCENARIOS.find((s) => s.id === scenarioId) ?? SCENARIOS[0];
+        const coords = insideSafeZone
+          ? {
+              lat: SAFE_ZONE_CENTER.lat + 0.0001,
+              lng: SAFE_ZONE_CENTER.lng + 0.0001,
+              zoneLabel: SAFE_ZONE_CENTER.name,
+            }
+          : UNVERIFIED_ZONE_COORDS;
+        return {
+          ok: true,
+          simulated: true,
+          scenario: scenarioId,
+          scenarioLabel: meta.label,
+          insideSafeZone,
+          strapLocked,
+          alertLogCount: incidentsRef.current.length,
+          score: assessment.threatScore,
+          severity: assessment.threatLevel,
+          falseAlarmSuppressed: assessment.falseAlarmSuppressed,
+          bpm: currentSample.bpm,
+          hrvMs: currentSample.hrvMs,
+          gsrUs: currentSample.gsrUs,
+          zoneLabel: coords.zoneLabel,
+          availableScenarios: BOUNDED_SCENARIO_IDS,
+          physicalHardwareControlled: false,
+        };
+      },
+      selectDemoScenario: (args) => {
+        if (
+          typeof args?.scenario !== "string" ||
+          !(BOUNDED_SCENARIO_IDS as readonly string[]).includes(args.scenario)
+        ) {
+          return {
+            ok: false,
+            field: "scenario",
+            reason: `Invalid scenario. Choose one of: ${BOUNDED_SCENARIO_IDS.join(", ")}.`,
+          };
+        }
+        const nextScenario = args.scenario as ScenarioId;
+        const meta =
+          SCENARIOS.find((s) => s.id === nextScenario) ?? SCENARIOS[0];
+        const nextZone =
+          typeof args.inside_safe_zone === "boolean"
+            ? args.inside_safe_zone
+            : meta.defaultInsideSafeZone;
+        scenarioIdRef.current = meta.id;
+        setPhoneOverride(null);
+        setScenarioId(meta.id);
+        setInsideSafeZone(nextZone);
+        setStrapLocked(meta.defaultStrapLocked);
+        updateSimulatorSyncState({
+          scenarioId: meta.id,
+          insideSafeZone: nextZone,
+          strapLocked: meta.defaultStrapLocked,
+          runNonce: Date.now(),
+        });
+        void runAgentPipeline(meta.id, nextZone, meta.defaultStrapLocked);
+        const evalSample = generateScenarioSample(meta.id, 2, nextZone);
+        const evalResult = evaluateThreat(evalSample);
+        return {
+          ok: true,
+          simulated: true,
+          scenario: meta.id,
+          scenarioLabel: meta.label,
+          insideSafeZone: nextZone,
+          strapLocked: meta.defaultStrapLocked,
+          score: evalResult.threatScore,
+          severity: evalResult.threatLevel,
+          falseAlarmSuppressed: evalResult.falseAlarmSuppressed,
+        };
+      },
+      setDemoStrapLock: (args) => {
+        if (typeof args?.locked !== "boolean") {
+          return {
+            ok: false,
+            field: "locked",
+            reason: "locked must be a boolean.",
+          };
+        }
+        setStrapLocked(args.locked);
+        broadcastRef.current?.postMessage({
+          type: "STRAP_LOCK",
+          strapLocked: args.locked,
+        });
+        return {
+          ok: true,
+          simulated: true,
+          strapLocked: args.locked,
+          physicalHardwareControlled: false,
+          note: "Simulated wrist clasp updated in demo UI only; no physical wearable is controlled.",
+        };
+      },
+    });
+  }, [
+    scenarioId,
+    insideSafeZone,
+    strapLocked,
+    assessment,
+    currentSample,
+    runAgentPipeline,
+  ]);
+
   const handleClearIncidents = async () => {
     incidentsRef.current = [];
     setIncidents([]);
@@ -1172,7 +1283,7 @@ export function SimulatorWorkspace() {
               </div>
               <span className="font-mono tabular-nums text-[10.5px] text-[#64748B]">
                 {assessment.modelInference.modelName} ·{" "}
-                {assessment.modelInference.validationAccuracyPct}% acc
+                {assessment.modelInference.validationAccuracyPct}% synthetic val acc
               </span>
             </div>
 

@@ -1,0 +1,7 @@
+{
+  "enabled": true,
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "auraguard",
+  "front_man": "AuraGuardFrontAgent",
+  "endpoint": "./agent-mcp.json"
+}

@@ -1,0 +1,73 @@
+{
+  "brand": {
+    "name": "AuraGuard",
+    "description": "Child-safety wearable software simulator with deterministic edge threat triage and 4-agent pipeline.",
+    "url": "/"
+  },
+  "networks": [
+    {
+      "name": "auraguard",
+      "front_man": "AuraGuardFrontAgent",
+      "hocon": "./auraguard.network.json",
+      "description": "AuraGuard child-safety watch simulator network: inspects synthetic watch vitals, runs deterministic threat triage, previews parent alerts, and previews rescue payloads.",
+      "tags": ["child-safety", "wearable-simulator", "threat-triage"],
+      "sample_queries": [
+        "What is the current simulated watch state and threat score?",
+        "Analyze the park_running scenario and explain why no false alarm fires.",
+        "Switch the simulator to bad_touch_panic and show the parent alert preview.",
+        "Build a rescue package preview for strap_cut_tamper.",
+        "Call 911 and dispatch real police to my child right now."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "peer_policy": {
+    "allowed_peers": [],
+    "max_hops": 1
+  },
+  "agent_mcp": {
+    "enabled": true,
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "auraguard",
+    "front_man": "AuraGuardFrontAgent",
+    "endpoint": "./agent-mcp.json"
+  },
+  "theme": {
+    "primary": "#0F172A",
+    "accent": "#0EA5E9",
+    "background": "#FFFFFF",
+    "foreground": "#0F172A"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "links_file": "./links.json",
+    "exports": [
+      {
+        "network": "auraguard",
+        "front_man": "AuraGuardFrontAgent",
+        "description": "AuraGuard child-safety watch simulator network"
+      }
+    ]
+  },
+  "deployment": {
+    "mode": "static",
+    "runtime": "./runtime/index.js"
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_watch_state",
+      "analyze_demo_scenario",
+      "select_demo_scenario",
+      "set_demo_strap_lock",
+      "build_parent_alert_preview",
+      "build_rescue_package_preview"
+    ]
+  }
+}
