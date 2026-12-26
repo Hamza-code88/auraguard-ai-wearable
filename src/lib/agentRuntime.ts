@@ -100,6 +100,9 @@ export async function runParentAlertAgent(params: {
   otariConfig?: OtariGatewayConfig;
 }): Promise<{
   alertDispatched: boolean;
+  simulated?: boolean;
+  smsSent?: boolean;
+  notificationDelivered?: boolean;
   summary: string;
   strapLocked: boolean;
   provider: string;
@@ -182,6 +185,9 @@ export async function runParentAlertAgent(params: {
 
   return {
     alertDispatched: true,
+    simulated: true,
+    smsSent: false,
+    notificationDelivered: false,
     summary: buildPlainParentBrief(sample, assessment, zoneLabel, strapLocked),
     strapLocked,
     provider: "built-in-edge",
@@ -211,7 +217,12 @@ export function runRescueDispatchAgent(params: {
   return {
     dispatched: true,
     dispatchPayload: {
-      recipient: trustedContactLabel ?? "Primary Guardian & School Safety Desk",
+      simulated: true,
+      previewOnly: true,
+      emergencyServicesContacted: false,
+      physicalHardwareControlled: false,
+      recipient:
+        trustedContactLabel ?? "Synthetic Demo Guardian & School Safety Desk",
       threatScore: assessment.threatScore,
       eventType: assessment.eventType,
       gps: { lat: coords.lat, lng: coords.lng },

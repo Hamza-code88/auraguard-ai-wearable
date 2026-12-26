@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./assistant.css";
 
 :root {
   color-scheme: light;

@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "auraguard"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}
