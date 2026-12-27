@@ -392,12 +392,10 @@ export default function HomePage() {
                     <span>Run a Live Threat Scenario</span>
                   </a>
                   <a
-                    href="/agent-network.json"
-                    target="_blank"
-                    rel="noreferrer"
+                    href="#assistant"
                     className="tactile-btn inline-flex items-center rounded-full border border-[#E5E7EB] bg-white px-4 py-2.5 text-[13px] font-medium text-[#0F172A] hover:border-[#CBD5E1]"
                   >
-                    <span>Inspect agent-network.json</span>
+                    <span>Ask AuraGuard Assistant</span>
                   </a>
                 </div>
               </div>
@@ -416,18 +414,42 @@ export default function HomePage() {
             <a href="#live-simulator" className="hover:text-[#0F172A]">
               Simulator
             </a>
-            <a
-              href="/agent-network.json"
-              target="_blank"
-              rel="noreferrer"
-              className="hover:text-[#0F172A]"
-            >
-              agent-network.json
+            <a href="#assistant" className="hover:text-[#0F172A]">
+              Assistant
             </a>
             <a href="#hardware-arch" className="hover:text-[#0F172A]">
               Hardware
             </a>
           </nav>
+          <div className="flex flex-wrap items-center gap-3 text-[12px]">
+            <span className="font-semibold text-[#475569]">
+              Developer Resources:
+            </span>
+            <a
+              href="/agent-manifest.json"
+              target="_blank"
+              rel="noreferrer"
+              className="underline decoration-[#CBD5E1] underline-offset-2 hover:text-[#0F172A]"
+            >
+              agent-manifest.json
+            </a>
+            <a
+              href="/auraguard.network.json"
+              target="_blank"
+              rel="noreferrer"
+              className="underline decoration-[#CBD5E1] underline-offset-2 hover:text-[#0F172A]"
+            >
+              auraguard.network.json
+            </a>
+            <a
+              href="/.well-known/nsdeploy.json"
+              target="_blank"
+              rel="noreferrer"
+              className="underline decoration-[#CBD5E1] underline-offset-2 hover:text-[#0F172A]"
+            >
+              nsdeploy.json
+            </a>
+          </div>
           <p className="text-[12px] text-[#64748B]">
             © {new Date().getFullYear()} {APP_NAME}. Software simulator &amp;
             hardware plan.

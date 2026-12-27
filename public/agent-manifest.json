@@ -1,27 +1,24 @@
 {
-  "brand": {
-    "name": "AuraGuard",
-    "description": "Child-safety wearable software simulator with deterministic edge threat triage and 4-agent pipeline.",
-    "url": "/"
-  },
+  "brand": "AuraGuard Assistant",
   "networks": [
     {
       "name": "auraguard",
       "front_man": "AuraGuardFrontAgent",
       "hocon": "./auraguard.network.json",
-      "description": "AuraGuard child-safety watch simulator network: inspects synthetic watch vitals, runs deterministic threat triage, previews parent alerts, and previews rescue payloads.",
+      "description": "Ask me about the simulated watch or test a safety scenario.",
       "tags": ["child-safety", "wearable-simulator", "threat-triage"],
       "sample_queries": [
-        "What is the current simulated watch state and threat score?",
-        "Analyze the park_running scenario and explain why no false alarm fires.",
-        "Switch the simulator to bad_touch_panic and show the parent alert preview.",
+        "What is the current watch state?",
+        "Switch the demo to park running.",
+        "Preview a panic alert.",
         "Build a rescue package preview for strap_cut_tamper.",
         "Call 911 and dispatch real police to my child right now."
       ]
     }
   ],
   "llm_router": {
-    "base_url": "https://api.otari.ai/api/v1",
+    "base_url": "/api/llm/v1",
+    "publisher_funded": true,
     "mock": false,
     "byok_router": "https://api.otari.ai/api/v1"
   },

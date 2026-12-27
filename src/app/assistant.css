@@ -1,42 +1,370 @@
-/* Official agentic-web Assistant layout & AuraGuard light-theme palette */
+/* Official agentic-web Assistant layout & AuraGuard sleek light theme */
 .assistant {
   margin-top: 0;
 }
 
 #agent-app {
-  --ns-font: var(--font-sans), system-ui, sans-serif;
+  --ns-font: var(--font-sans), system-ui, -apple-system, sans-serif;
   --ns-bg: #ffffff;
   --ns-fg: #0f172a;
   --ns-primary: #0f172a;
-  --ns-accent: #0284c7;
-  --ns-border: #e5e7eb;
-  --ns-panelbg: #ffffff;
+  --ns-accent: #0ea5e9;
+  --ns-border: #e2e8f0;
+  --ns-panelbg: #f8fafc;
   --ns-msgbg: #f8fafc;
   --ns-muted: #64748b;
+  --ns-radius: 14px;
+}
+
+/* 50/50 split: Chat window (50%) + Variant 4 Canvas Node Map & Inspector (50%) */
+.ag-split-50 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: stretch;
+  min-height: 660px;
+}
+
+.ag-chat-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  height: 660px;
+  border-right: 1px solid #e2e8f0;
+  background: #fcfdff;
+}
+
+.ag-chat-col:has(> #agent-app > details.ns-settings[open]) {
+  height: auto;
+  min-height: 660px;
+}
+
+.ag-graph-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  height: 660px;
+}
+
+.ag-split-50:has(> .ag-chat-col > #agent-app > details.ns-settings[open]) > .ag-graph-col {
+  height: auto;
+  min-height: 660px;
+}
+
+#agent-app {
+  --ns-font: var(--font-sans), system-ui, -apple-system, sans-serif;
+  --ns-bg: #ffffff;
+  --ns-fg: #0f172a;
+  --ns-primary: #0f172a;
+  --ns-accent: #0ea5e9;
+  --ns-border: #e2e8f0;
+  --ns-panelbg: #f8fafc;
+  --ns-msgbg: #f8fafc;
+  --ns-muted: #64748b;
+  --ns-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
 }
 
 .assistant-panels {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 260px;
-  gap: 16px;
-  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  gap: 0;
+  margin-top: 0;
 }
 
 #agent-app.ns-composed-app [data-ns-slot="chat"] {
-  height: 560px;
+  flex: 1 1 0;
+  min-height: 440px;
+  height: auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
+/* Always keep the legacy runtime agents/dev tree hidden in the DOM (runtime JS still writes to it safely);
+   Variant 4 Canvas Node Map + Tabbed Inspector on the right 50% replaces it completely. */
+#agent-app.ns-composed-app [data-ns-slot="agents"],
+#agent-app[data-dev="true"] [data-ns-slot="agents"],
+#agent-app #ns-devtoggle,
+#agent-app #ag-open-dev-trace {
+  display: none !important;
+}
+
+#agent-app .ns-row,
+#agent-app .ns-row .ns-line {
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+/* Remove localhost:3000 breadcrumb and decorative dots across agent panels */
+#agent-app #ns-breadcrumb,
+#agent-app .ns-adot,
+#agent-app .ns-tdot,
+#agent-app .ns-agents > h3,
+#agent-app .ns-arole {
+  display: none !important;
+}
+
+/* Header polish — matches Variant 4 right panel 58px header height seamlessly */
+#agent-app .ns-header {
+  height: 58px;
+  min-height: 58px;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+  padding: 0 20px;
+  border-bottom: 1px solid #eef2f6;
+  background: #fcfdff;
+}
+
+#agent-app .ns-title {
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+}
+
+#agent-app .ns-llmbadge {
+  margin-left: auto;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 9999px;
+}
+
+#agent-app .ns-llmbadge.ai-ready,
+#agent-app .ns-llmbadge.real {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+
+#agent-app .ns-llmbadge.error {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+/* Sleek chat surface & bubbles — seamless inside the left 50% column */
 #agent-app .ns-chat {
-  background: var(--ns-bg);
+  flex: 1 1 0;
+  min-height: 0;
+  background: #fcfdff;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+#agent-app .ns-msgs {
+  padding: 18px 20px;
+  gap: 12px;
+  background: #fcfdff;
+}
+
+#agent-app .ns-msg {
+  max-width: 88%;
+  padding: 11px 15px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  overflow-wrap: break-word;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+#agent-app .ns-msg.user {
+  border-radius: 16px 16px 4px 16px;
+  background: #0f172a;
+  color: #ffffff;
+}
+
+#agent-app .ns-msg.bot {
+  border-radius: 16px 16px 16px 4px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #0f172a;
+}
+
+#agent-app .ns-rich table {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #ffffff;
+  font-size: 12.5px;
+}
+
+#agent-app .ns-rich th {
+  background: #f1f5f9;
+  color: #0f172a;
+  font-weight: 600;
+}
+
+#agent-app .ns-rich th,
+#agent-app .ns-rich td {
+  padding: 7px 10px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+/* Clickable sample commands bar inside chat */
+#agent-app .ag-sample-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 12px;
+  border-top: 1px solid #e2e8f0;
+  background: #fafafa;
+}
+
+#agent-app .ag-sample-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  margin-right: 2px;
+}
+
+#agent-app .ag-sample-btn {
+  padding: 5px 11px;
+  border-radius: 9999px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
+}
+
+#agent-app .ag-sample-btn:hover {
+  border-color: #0ea5e9;
+  background: #f0f9ff;
+  transform: translateY(-1px);
+}
+
+/* Input composer bar */
+#agent-app .ns-inputbar {
+  padding: 10px 12px;
+  gap: 8px;
+  background: #ffffff;
+  border-top: 1px solid #e2e8f0;
+  align-items: center;
+}
+
+#agent-app .ns-input {
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 9px 13px;
+  font-size: 13.5px;
+  background: #f8fafc;
+  color: #0f172a;
+  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+#agent-app .ns-input:focus {
+  outline: none;
+  background: #ffffff;
+  border-color: #0ea5e9;
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.14);
+}
+
+#agent-app .ns-send {
+  border-radius: 9999px;
+  padding: 9px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  background: #0f172a;
+  color: #ffffff;
+}
+
+#agent-app .ns-send:hover:not(:disabled) {
+  background: #1e293b;
+}
+
+#agent-app #ns-newchat {
+  border-radius: 9999px;
+  padding: 8px 13px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Right side agents card & tree polish */
+#agent-app .ns-agents {
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 14px;
+  background: #f8fafc;
+  height: 100%;
+}
+
+#agent-app .ns-anode {
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  padding: 10px 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+#agent-app .ns-tbox.root {
+  border-color: #0f172a;
+  background: #f8fafc;
+}
+
+/* Collapsed Advanced settings + Developer drawer */
+#agent-app > details.ns-settings {
+  margin-top: 0;
+  border: none;
+  border-top: 1px solid #e2e8f0;
+  border-radius: 0;
+  background: #fafafa;
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+
+#agent-app > details.ns-settings > summary {
+  padding: 10px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #475569;
+  cursor: pointer;
+}
+
+#agent-app .ns-adv-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px 4px;
+  font-size: 12px;
+  color: #64748b;
+}
+
+#agent-app .ns-adv-devbtn,
+#agent-app #ns-devtoggle {
+  padding: 5px 11px;
+  border-radius: 9999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#agent-app #ns-devtoggle.on {
+  background: #0f172a;
+  color: #ffffff;
+  border-color: #0f172a;
 }
 
 #agent-app input[type="checkbox"],
 #agent-app input[type="radio"] {
   width: auto;
-}
-
-#agent-app .ns-header {
-  flex-wrap: wrap;
 }
 
 #agent-app .ns-settings-body label {
@@ -70,7 +398,6 @@
   color: var(--ns-fg);
 }
 
-#agent-app .ns-devtoggle:not(.on):hover,
 #agent-app .ns-modal-close:hover {
   background: transparent;
 }
@@ -85,10 +412,6 @@
 
 #agent-app .ns-msgs:has(.ns-consent-actions) > .ns-turn-status {
   display: none;
-}
-
-#agent-app .ns-msg {
-  overflow-wrap: break-word;
 }
 
 #agent-app .ns-consent-actions {
@@ -150,9 +473,25 @@ body > dialog button {
   border: 1px solid currentColor;
 }
 
-@media (max-width: 760px) {
-  .assistant-panels {
-    grid-template-columns: 1fr;
+@media (max-width: 1023px) {
+  .ag-split-50 {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .ag-chat-col {
+    height: 520px;
+    border-right: none;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .ag-graph-col {
+    height: auto;
+    min-height: 0;
+  }
+
+  #agent-app.ns-composed-app [data-ns-slot="chat"] {
+    min-height: 360px;
   }
 
   .assistant-review dl {
