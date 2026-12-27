@@ -478,12 +478,12 @@ export function AgentNetworkSection() {
 
           <div className="flex shrink-0 flex-row flex-wrap items-center gap-2 sm:flex-nowrap">
             <a
-              href="/agent-network.json"
+              href="/agent-manifest.json"
               target="_blank"
               rel="noreferrer"
               className="tactile-btn inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 py-1 text-[11.5px] font-medium whitespace-nowrap text-[#0F172A] hover:border-[#CBD5E1]"
             >
-              <span>agent-network.json</span>
+              <span>agent-manifest.json</span>
               <ExternalLink className="h-3 w-3 text-[#0EA5E9]" />
             </a>
 
@@ -872,8 +872,8 @@ export function AgentNetworkSection() {
                     </p>
                     <p className="text-[10px] text-[#64748B]">
                       {runResult?.criticalDispatched
-                        ? "Dispatched now"
-                        : "Guardian · Primary"}
+                        ? "Preview ready (simulated)"
+                        : "Guardian · Primary (demo)"}
                     </p>
                   </div>
                   <Check className="h-3.5 w-3.5 text-[#10B981]" />
@@ -897,7 +897,7 @@ export function AgentNetworkSection() {
                     ? "checking..."
                     : rescueStep?.status === "skipped"
                       ? "standby"
-                      : "dispatched"}
+                      : "preview ready"}
                 </span>
               )}
             </div>

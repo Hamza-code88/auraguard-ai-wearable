@@ -301,10 +301,13 @@ export function SimulatorWorkspace() {
     });
   }, []);
 
-  const sessionId = useMemo(
-    () => `AG-${Math.random().toString(36).slice(2, 7).toUpperCase()}`,
-    []
-  );
+  const [sessionId, setSessionId] = useState<string>("AG-LOCAL");
+
+  useEffect(() => {
+    setSessionId(
+      `AG-${Math.random().toString(36).slice(2, 7).toUpperCase()}`
+    );
+  }, []);
 
   const lastEscalatedKeyRef = useRef<string>("");
   const incidentsRef = useRef<IncidentAlert[]>([]);
@@ -833,6 +836,9 @@ export function SimulatorWorkspace() {
           score: evalResult.threatScore,
           severity: evalResult.threatLevel,
           falseAlarmSuppressed: evalResult.falseAlarmSuppressed,
+          bpm: evalSample.bpm,
+          hrvMs: evalSample.hrvMs,
+          gsrUs: evalSample.gsrUs,
         };
       },
       setDemoStrapLock: (args) => {
@@ -962,16 +968,6 @@ export function SimulatorWorkspace() {
             />
             <span>{radioMode}</span>
           </span>
-
-          <a
-            href="/agent-network.json"
-            target="_blank"
-            rel="noreferrer"
-            className="tactile-btn inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 py-1.5 text-[12px] font-medium text-[#0F172A] hover:border-[#CBD5E1]"
-          >
-            <span>agent-network.json</span>
-            <ExternalLink className="h-3 w-3 text-[#0EA5E9]" />
-          </a>
 
           <button
             type="button"
@@ -1580,7 +1576,11 @@ export function SimulatorWorkspace() {
                         className="flex w-full items-center justify-between py-2.5 text-left transition-colors hover:bg-[#F8FAFC] disabled:cursor-default"
                       >
                         <span className="flex items-center gap-2.5">
-                          <Lock className="h-4 w-4 shrink-0 text-[#2563EB]" />
+                          {strapLocked && !phoneTampered ? (
+                            <Lock className="h-4 w-4 shrink-0 text-[#2563EB]" />
+                          ) : (
+                            <Unlock className="h-4 w-4 shrink-0 text-[#EF4444]" />
+                          )}
                           <span className="text-[12.5px] font-medium text-[#0F172A]">
                             Strap Status
                           </span>
@@ -1598,7 +1598,7 @@ export function SimulatorWorkspace() {
                             {phoneTampered
                               ? "Cut / Tamper"
                               : strapLocked
-                                ? "Secure"
+                                ? "Locked"
                                 : "Unlocked"}
                           </span>
                           <ChevronRight className="h-3.5 w-3.5 text-[#94A3B8]" />

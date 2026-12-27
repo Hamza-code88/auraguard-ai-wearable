@@ -26,8 +26,10 @@ export async function GET(
     {
       agentId,
       status: "ready",
-      manifest: "/agent-network.json",
-      usage: "Send a POST JSON body to invoke this agent.",
+      simulated: true,
+      previewOnly: true,
+      manifest: "/agent-manifest.json",
+      usage: "Send a POST JSON body for simulated demo agent execution.",
     },
     { headers: CORS_HEADERS }
   );
