@@ -17,15 +17,20 @@ export default function HomePage() {
         <section className="mx-auto max-w-6xl px-6 pt-8 pb-10 sm:pt-12 sm:pb-14">
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
             <div>
+              <p className="mb-3 inline-flex items-center rounded-full border border-[#E2E8F0] bg-white px-3 py-1 text-[11.5px] font-medium text-[#475569]">
+                Interactive software prototype · Synthetic data
+              </p>
+
               <h1 className="text-[38px] leading-[1.05] font-semibold tracking-[-0.035em] text-[#0F172A] sm:text-[52px]">
-                The watch that calls for help when a child freezes.
+                A child-safety wearable concept that detects panic signals.
               </h1>
 
               <p className="mt-4 max-w-prose text-[16px] leading-[1.55] text-[#475569]">
-                Kids&apos; watches rely on SOS buttons that fail in fear.{" "}
+                Explore a browser simulation of how{" "}
                 <span className="font-semibold text-[#0F172A]">{APP_NAME}</span>{" "}
-                reads heart rate, sudden sweat, and wrist pulls on-device — and
-                locks onto the wrist until a parent unlocks it.
+                and a parent app could respond to distress, active play, and
+                strap tampering. Proposed hardware is designed to lock onto the
+                wrist until a parent unlocks it.
               </p>
 
               <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -48,10 +53,10 @@ export default function HomePage() {
               <div className="mt-7 grid grid-cols-3 gap-3 border-t border-[#E5E7EB] pt-5 sm:gap-5">
                 <div>
                   <p className="font-mono tabular-nums text-[16px] font-semibold tracking-tight whitespace-nowrap text-[#0F172A] sm:text-[20px]">
-                    0 taps
+                    No SOS tap
                   </p>
                   <p className="mt-0.5 text-[11.5px] text-[#64748B] sm:text-[12.5px]">
-                    Manual SOS needed
+                    In this demo flow
                   </p>
                 </div>
                 <div>
@@ -67,7 +72,7 @@ export default function HomePage() {
                     LTE-M SIM
                   </p>
                   <p className="mt-0.5 text-[11.5px] text-[#64748B] sm:text-[12.5px]">
-                    Works without Wi-Fi
+                    Proposed hardware design
                   </p>
                 </div>
               </div>

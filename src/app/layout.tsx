@@ -52,6 +52,12 @@ export default function RootLayout({
       className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}
     >
       <head>
+        <link
+          rel="preload"
+          href="/models/auraguard-watch-full.glb"
+          as="fetch"
+          crossOrigin="anonymous"
+        />
         {RUNTIME_PRELOADS.map((href) => (
           <link key={href} rel="modulepreload" href={href} />
         ))}

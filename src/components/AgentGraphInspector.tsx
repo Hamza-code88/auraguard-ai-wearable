@@ -302,6 +302,7 @@ export function AgentGraphInspector({
   const [zoom, setZoom] = useState(100);
   const [selectedEventIdx, setSelectedEventIdx] = useState<number | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const [showAllEvents, setShowAllEvents] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const liveSnapshot = useMemo(
@@ -340,10 +341,22 @@ export function AgentGraphInspector({
     );
   }, [events]);
 
-  // Determine which specialist nodes were actually called in the latest trace
+  // Scope graph highlighting strictly to the latest run (never bleed old runs or scenario colors)
+  const latestRunEvents = useMemo(() => {
+    let lastRunIdx = -1;
+    for (let i = events.length - 1; i >= 0; i--) {
+      if (events[i]?.kind === "run") {
+        lastRunIdx = i;
+        break;
+      }
+    }
+    return lastRunIdx >= 0 ? events.slice(lastRunIdx) : events;
+  }, [events]);
+
+  // Determine which specialist nodes actually ran in the latest trace
   const activeAgents = useMemo(() => {
     const active = new Set<string>();
-    for (const ev of events) {
+    for (const ev of latestRunEvents) {
       if (ev.kind === "agent" && ev.agent && ev.agent !== "AuraGuardFrontAgent") {
         active.add(ev.agent);
       }
@@ -367,10 +380,18 @@ export function AgentGraphInspector({
       }
     }
     return active;
-  }, [events]);
+  }, [latestRunEvents]);
+
+  const nodeHasNoExecution = useMemo(() => {
+    if (!selectedNodeId || selectedNodeId === "AuraGuardFrontAgent") return false;
+    return !activeAgents.has(selectedNodeId);
+  }, [activeAgents, selectedNodeId]);
 
   const selectedEvent = useMemo(() => {
     if (selectedNodeId) {
+      if (selectedNodeId !== "AuraGuardFrontAgent" && !activeAgents.has(selectedNodeId)) {
+        return null;
+      }
       const match = [...timelineEvents]
         .reverse()
         .find(
@@ -387,7 +408,7 @@ export function AgentGraphInspector({
             (selectedNodeId === "RescueDispatchAgent" &&
               ev.tool?.includes("rescue"))
         );
-      if (match) return match;
+      return match ?? null;
     }
     if (selectedEventIdx != null && timelineEvents[selectedEventIdx]) {
       return timelineEvents[selectedEventIdx];
@@ -396,7 +417,7 @@ export function AgentGraphInspector({
       .reverse()
       .find((ev) => ev.kind === "tool_result");
     return lastResult ?? timelineEvents[timelineEvents.length - 1] ?? null;
-  }, [selectedEventIdx, selectedNodeId, timelineEvents]);
+  }, [activeAgents, selectedEventIdx, selectedNodeId, timelineEvents]);
 
   const fallbackFields = useMemo(
     () => [
@@ -566,15 +587,15 @@ export function AgentGraphInspector({
               <path
                 d="M300 66 C 300 104, 224 94, 224 146"
                 fill="none"
-                stroke={triageActive || isCriticalScenario ? "#0EA5E9" : "#CBD5E1"}
-                strokeWidth={triageActive || isCriticalScenario ? 2.2 : 1.6}
+                stroke={triageActive ? "#0EA5E9" : "#CBD5E1"}
+                strokeWidth={triageActive ? 2.2 : 1.6}
               />
               {/* Front -> ParentAlert (card 3 center x=376) */}
               <path
                 d="M300 66 C 300 104, 376 94, 376 146"
                 fill="none"
-                stroke={alertActive || isCriticalScenario ? "#0EA5E9" : "#CBD5E1"}
-                strokeWidth={alertActive || isCriticalScenario ? 2.2 : 1.6}
+                stroke={alertActive ? "#0EA5E9" : "#CBD5E1"}
+                strokeWidth={alertActive ? 2.2 : 1.6}
               />
               {/* Front -> RescueDispatch (card 4 center x=528) */}
               <path
@@ -589,7 +610,7 @@ export function AgentGraphInspector({
             {/* Exact curve midpoint pills: analyze & preview */}
             <span
               className={`pointer-events-none absolute left-[43.7%] top-[101px] z-20 -translate-x-1/2 -translate-y-1/2 rounded-full border bg-white px-2 py-0.5 font-mono text-[9.5px] font-semibold leading-none transition-colors ${
-                triageActive || isCriticalScenario
+                triageActive
                   ? "border-[#BAE6FD] text-[#0369A1]"
                   : "border-[#E2E8F0] text-[#64748B]"
               }`}
@@ -598,7 +619,7 @@ export function AgentGraphInspector({
             </span>
             <span
               className={`pointer-events-none absolute left-[56.3%] top-[101px] z-20 -translate-x-1/2 -translate-y-1/2 rounded-full border bg-white px-2 py-0.5 font-mono text-[9.5px] font-semibold leading-none transition-colors ${
-                alertActive || isCriticalScenario
+                alertActive
                   ? "border-[#BAE6FD] text-[#0369A1]"
                   : "border-[#E2E8F0] text-[#64748B]"
               }`}
@@ -769,64 +790,87 @@ export function AgentGraphInspector({
                     </span>
                   </button>
                 ) : (
-                  timelineEvents.slice(-8).map((ev, localIdx, arr) => {
-                    const actualIdx = timelineEvents.length - arr.length + localIdx;
-                    const active =
-                      selectedEvent === ev ||
-                      (selectedNodeId === null && selectedEventIdx === actualIdx);
-                    const tag = tagMeta(ev);
-                    return (
+                  <>
+                    {(showAllEvents ? timelineEvents : timelineEvents.slice(-8)).map(
+                      (ev, localIdx, arr) => {
+                        const actualIdx = showAllEvents
+                          ? localIdx
+                          : timelineEvents.length - arr.length + localIdx;
+                        const active =
+                          selectedEvent === ev ||
+                          (selectedNodeId === null && selectedEventIdx === actualIdx);
+                        const tag = tagMeta(ev);
+                        return (
+                          <button
+                            key={ev.id || `${ev.kind}-${actualIdx}`}
+                            type="button"
+                            onClick={() => {
+                              setSelectedNodeId(null);
+                              setSelectedEventIdx(actualIdx);
+                            }}
+                            className={`grid grid-cols-[62px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-[10px] border px-3 py-2 text-left text-[11.8px] transition-colors ${
+                              active
+                                ? "border-[#0F172A] bg-[#F8FAFC]"
+                                : "border-[#E2E8F0] bg-white hover:border-[#CBD5E1]"
+                            }`}
+                          >
+                            <span
+                              className={`inline-flex justify-center rounded-md border px-1.5 py-0.5 font-mono text-[9.5px] font-bold tracking-[0.04em] ${tag.cls}`}
+                            >
+                              {tag.label}
+                            </span>
+                            <span className="break-words font-medium text-[#0F172A]">
+                              {eventSummary(ev)}
+                            </span>
+                            <span className="font-mono text-[10.5px] tabular-nums text-[#64748B]">
+                              {formatDuration(ev.durationMs)}
+                            </span>
+                          </button>
+                        );
+                      }
+                    )}
+                    {timelineEvents.length > 8 && (
                       <button
-                        key={ev.id || `${ev.kind}-${actualIdx}`}
                         type="button"
-                        onClick={() => {
-                          setSelectedNodeId(null);
-                          setSelectedEventIdx(actualIdx);
-                        }}
-                        className={`grid grid-cols-[62px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-[10px] border px-3 py-2 text-left text-[11.8px] transition-colors ${
-                          active
-                            ? "border-[#0F172A] bg-[#F8FAFC]"
-                            : "border-[#E2E8F0] bg-white hover:border-[#CBD5E1]"
-                        }`}
+                        onClick={() => setShowAllEvents((v) => !v)}
+                        className="rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-[11px] font-medium text-[#475569] hover:border-[#CBD5E1] hover:text-[#0F172A]"
                       >
-                        <span
-                          className={`inline-flex justify-center rounded-md border px-1.5 py-0.5 font-mono text-[9.5px] font-bold tracking-[0.04em] ${tag.cls}`}
-                        >
-                          {tag.label}
-                        </span>
-                        <span className="truncate font-medium text-[#0F172A]">
-                          {eventSummary(ev)}
-                        </span>
-                        <span className="font-mono text-[10.5px] tabular-nums text-[#64748B]">
-                          {formatDuration(ev.durationMs)}
-                        </span>
+                        {showAllEvents
+                          ? "Show latest 8"
+                          : `Show all ${timelineEvents.length} events`}
                       </button>
-                    );
-                  })
+                    )}
+                  </>
                 )}
               </div>
 
               <div className="flex flex-col rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-3">
                 <div className="mb-1.5 text-[12px] font-bold text-[#0F172A]">
-                  Selected Output
+                  {selectedNodeId ? selectedNodeId : "Selected Output"}
                 </div>
-                <div className="flex flex-col divide-y divide-[#F1F5F9]">
-                  {selectedFields.map((row) => (
-                    <div
-                      key={row.key}
-                      className="flex items-center justify-between gap-2 py-1 text-[11.5px]"
-                    >
-                      <span className="text-[#64748B]">{row.key}</span>
-                      <span
-                        className={`truncate font-mono font-semibold ${
-                          row.critical ? "text-[#B91C1C]" : "text-[#0F172A]"
-                        }`}
+                {nodeHasNoExecution ? (
+                  <p className="py-3 text-[11.5px] leading-relaxed text-[#64748B]">
+                    No execution yet for this agent in the latest run.
+                  </p>
+                ) : (
+                  <div className="flex flex-col divide-y divide-[#F1F5F9]">
+                    {selectedFields.map((row) => (
+                      <div
+                        key={row.key}
+                        className="flex items-start justify-between gap-2 py-1 text-[11.5px]"
                       >
-                        {row.value}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+                        <span className="shrink-0 text-[#64748B]">{row.key}</span>
+                        <span
+                          className={`break-words text-right font-mono font-semibold ${
+                            row.critical ? "text-[#B91C1C]" : "text-[#0F172A]"
+                          }`}
+                        >
+                          {row.value}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           )}

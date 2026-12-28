@@ -215,6 +215,9 @@ function AssistantSectionInner() {
 
     let cancelled = false;
     const observers: MutationObserver[] = [];
+    let adapterTimer: number | null = null;
+    let traceFlushRaf: number | null = null;
+    const pendingTraceEvents: InspectorTraceEvent[] = [];
 
     // Populate slots imperatively so React reconciliation never touches runtime-mutated DOM
     host.innerHTML = `
@@ -267,7 +270,8 @@ function AssistantSectionInner() {
         };
         setStatusText("");
 
-        const defaultGroqReady = modelsInfo?.defaultConfigured !== false;
+        const defaultGroqReady = modelsInfo?.defaultConfigured === true;
+        const modelsCheckFailed = modelsInfo === null;
         const activeByokKey = String(
           (nsweb.engine as { byokKey?: string })?.byokKey || ""
         ).trim();
@@ -313,20 +317,29 @@ function AssistantSectionInner() {
                 badge.textContent?.includes("awaiting verification") ||
                 badge.textContent?.includes("API key required")
               ) {
-                if (defaultGroqReady) {
+                if (activeByokKey) {
                   badge.className = "ns-llmbadge ai-ready";
-                  badge.textContent = "AI Ready";
+                  badge.textContent = "BYOK active";
                   badge.title =
-                    "Default server-side Groq inference is active (no visitor API key required).";
+                    "Using your browser-saved personal API key. Not yet verified by a response.";
+                } else if (defaultGroqReady) {
+                  badge.className = "ns-llmbadge ai-ready";
+                  badge.textContent = "Available";
+                  badge.title =
+                    "Default server-side Groq endpoint is configured. First reply confirms live connectivity.";
                 } else {
                   badge.className = "ns-llmbadge error";
-                  badge.textContent = "Key missing";
-                  badge.title =
-                    "GROQ_API_KEY is not configured on this server. Open Advanced Settings to enter a BYOK key.";
+                  badge.textContent = modelsCheckFailed
+                    ? "Unavailable"
+                    : "Key missing";
+                  badge.title = modelsCheckFailed
+                    ? "Could not reach /api/llm/v1/models right now. You can use the 3D simulator or enter a BYOK key below."
+                    : "GROQ_API_KEY is not configured on this server. Open Advanced Settings to enter a BYOK key.";
                 }
               } else if (badge.classList.contains("real")) {
-                if (badge.textContent !== "AI Ready") {
-                  badge.textContent = "AI Ready";
+                if (badge.textContent !== "Connected") {
+                  badge.textContent = "Connected";
+                  badge.title = "Verified live response from the active AI provider.";
                 }
               } else if (badge.textContent?.includes("●")) {
                 badge.textContent = badge.textContent.replace(/●\s*/g, "").trim();
@@ -337,9 +350,12 @@ function AssistantSectionInner() {
               "#ns-msgs > .ns-msg.bot"
             ) as HTMLElement | null;
             if (firstBotMsg) {
-              const expectedText = defaultGroqReady
-                ? WELCOME_MESSAGE
-                : "Server Groq key is not configured right now. You can still enter your own BYOK key in Advanced Settings below or continue using the 3D simulator.";
+              const expectedText =
+                defaultGroqReady || activeByokKey
+                  ? WELCOME_MESSAGE
+                  : modelsCheckFailed
+                    ? "AI assistant status could not be checked right now. You can retry, enter a BYOK key below, or use the simulator."
+                    : "Server Groq key is not configured right now. Enter a BYOK key in Advanced Settings below or use the simulator.";
               if (firstBotMsg.textContent !== expectedText) {
                 firstBotMsg.textContent = expectedText;
               }
@@ -370,12 +386,16 @@ function AssistantSectionInner() {
                   el.textContent &&
                   /(localhost|127\.0\.0\.1|@|key:|via\s+\/api\/llm\/v1)/i.test(el.textContent)
                 ) {
-                  el.innerHTML = el.innerHTML
+                  const prevHtml = el.innerHTML;
+                  const nextHtml = prevHtml
                     .replace(/\s*@\s*(?:localhost|127\.0\.0\.1)(?::\d+)?/gi, "")
                     .replace(/https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?/gi, "")
                     .replace(/(?:\s*via\s+\/api\/llm\/v1)?\s*·\s*key:\s*[^<]+/gi, "")
                     .replace(/\s*via\s+\/api\/llm\/v1\s*/gi, " ")
                     .replace(/^\s*·\s*|\s*·\s*$/g, "");
+                  if (nextHtml !== prevHtml) {
+                    el.innerHTML = nextHtml;
+                  }
                 }
               });
 
@@ -385,27 +405,30 @@ function AssistantSectionInner() {
           }
         };
 
+        const scheduleAdapter = () => {
+          if (adapterTimer !== null || cancelled) return;
+          adapterTimer = window.setTimeout(() => {
+            adapterTimer = null;
+            if (!cancelled) applyUiAdapter();
+          }, 120);
+        };
+
         applyUiAdapter();
 
-        // Sync ANY scenario test/preview executed in chat directly onto the 3D Watch & Parent Phone simulator
-        // and feed live events into the Variant 4 Canvas Node Map + Tabbed Inspector
+        // Trace listener is strictly read-only visualization — only authorized
+        // website_select_demo_scenario actions mutate active simulator state.
+        // Batch updates via rAF so rapid token/trace bursts never freeze the UI.
         nsweb.trace?.addEventListener("event", (e) => {
           const ev = e.detail;
-          if (!ev) return;
-          if (ev.phase !== "update") {
-            setTraceEvents((prev) => [...prev.slice(-119), { ...ev }]);
-          }
-          if (
-            ev.kind === "tool" ||
-            ev.kind === "tool_call" ||
-            ev.kind === "tool_result"
-          ) {
-            const scenarioId = extractScenarioFromTraceEvent(ev);
-            if (scenarioId) {
-              window.__auraguardBridge?.selectDemoScenario({
-                scenario: scenarioId,
-              });
-            }
+          if (!ev || ev.phase === "update") return;
+          pendingTraceEvents.push({ ...ev });
+          if (traceFlushRaf === null) {
+            traceFlushRaf = window.requestAnimationFrame(() => {
+              traceFlushRaf = null;
+              if (cancelled || pendingTraceEvents.length === 0) return;
+              const batch = pendingTraceEvents.splice(0, pendingTraceEvents.length);
+              setTraceEvents((prev) => [...prev, ...batch].slice(-120));
+            });
           }
         });
 
@@ -481,8 +504,14 @@ function AssistantSectionInner() {
         for (const sel of [".ns-header", "#ns-anodes", "#ns-msgs", "#ns-nodes", "#ns-rows", "#ns-modal"]) {
           const target = appEl.querySelector(sel);
           if (target) {
-            const obs = new MutationObserver(() => applyUiAdapter());
-            obs.observe(target, { childList: true, subtree: true, characterData: true });
+            const obs = new MutationObserver(() => scheduleAdapter());
+            obs.observe(target, {
+              childList: true,
+              subtree: true,
+              // Only observe characterData on the tiny header badge; watching it on #ns-msgs
+              // freezes the page during streamed LLM responses.
+              characterData: sel === ".ns-header",
+            });
             observers.push(obs);
           }
         }
@@ -497,6 +526,8 @@ function AssistantSectionInner() {
 
     return () => {
       cancelled = true;
+      if (adapterTimer !== null) window.clearTimeout(adapterTimer);
+      if (traceFlushRaf !== null) window.cancelAnimationFrame(traceFlushRaf);
       observers.forEach((o) => o.disconnect());
     };
   }, []);

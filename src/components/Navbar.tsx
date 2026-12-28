@@ -30,10 +30,10 @@ export function Navbar() {
             Live Simulator
           </a>
           <a
-            href="/#agent-orbs"
+            href="/#assistant"
             className="rounded-md px-1 py-0.5 transition-colors duration-140 hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0EA5E9]"
           >
-            Agents
+            AI Assistant
           </a>
           <a
             href="/#crisis-gap"
