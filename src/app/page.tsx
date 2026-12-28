@@ -9,7 +9,7 @@ import { ArchitectureDeepDive } from "@/components/ArchitectureDeepDive";
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#FAFAFA] text-[#0F172A]">
+    <div className="min-h-screen overflow-x-clip bg-[#FAFAFA] text-[#0F172A]">
       <Navbar />
 
       <main>
@@ -38,15 +38,15 @@ export default function HomePage() {
                   href="#live-simulator"
                   className="tactile-btn inline-flex items-center gap-2 rounded-full bg-[#0F172A] px-6 py-3 text-[14px] font-medium text-white shadow-[0_6px_20px_-6px_rgba(15,23,42,0.35)] hover:bg-[#1E293B]"
                 >
-                  <span>Test Panic &amp; 3D Watch Live</span>
+                  <span>Try the safety demo</span>
                   <ArrowDown className="h-4 w-4" />
                 </a>
 
                 <a
-                  href="#connectivity"
+                  href="#assistant"
                   className="tactile-btn inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-5 py-3 text-[14px] font-medium text-[#0F172A] hover:border-[#CBD5E1]"
                 >
-                  <span>How it connects outdoors</span>
+                  <span>Ask the AI assistant</span>
                 </a>
               </div>
 
@@ -102,7 +102,7 @@ export default function HomePage() {
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-[0.85fr_1.15fr] lg:items-start">
               <div>
                 <h2 className="text-[24px] leading-[1.22] font-semibold tracking-[-0.025em] text-[#0F172A] sm:text-[32px]">
-                  Why SOS buttons fail kids in danger
+                  Why a child may be unable to press SOS
                 </h2>
                 <p className="mt-3 text-[14px] leading-[1.6] text-[#475569]">
                   Built for ages 4 to 14 on commutes, playgrounds, and care

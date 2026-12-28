@@ -215,68 +215,38 @@ export function SimulatorWorkspace() {
   const [gpsNotice, setGpsNotice] = useState<string>("");
   const [locating, setLocating] = useState<boolean>(false);
 
-  const fetchIpLocationFallback = useCallback(async (showFeedback: boolean) => {
-    try {
-      const res = await fetch("/api/location", { cache: "no-store" });
-      if (res.ok) {
-        const data = (await res.json()) as {
-          lat: number | null;
-          lng: number | null;
-          city: string | null;
-        };
-        if (typeof data.lat === "number" && typeof data.lng === "number") {
-          setBaseCenter({
-            lat: data.lat,
-            lng: data.lng,
-            name: data.city ? `${data.city} Safe Zone` : "Your Safe Zone",
-            isLiveGps: true,
-          });
-          setGpsNotice(
-            data.city ? `Detected location: ${data.city}` : "Live location active"
-          );
-          setLocating(false);
-          return true;
-        }
-      }
-    } catch {
-      // Ignore fallback error
-    }
-    setLocating(false);
+  const requestRealLocation = useCallback((showFeedback = false) => {
     if (showFeedback) {
-      setGpsNotice("Location unavailable on device (using Karachi)");
+      setLocating(true);
+      setGpsNotice("Requesting browser location permission...");
     }
-    return false;
-  }, []);
-
-  const requestRealLocation = useCallback(
-    (showFeedback = false) => {
+    if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
+      setLocating(false);
       if (showFeedback) {
-        setLocating(true);
-        setGpsNotice("Detecting your location...");
+        setGpsNotice("Location unavailable on this device — staying on simulated Karachi map.");
       }
-      if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
-        void fetchIpLocationFallback(showFeedback);
-        return;
-      }
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          setLocating(false);
-          setGpsNotice("");
-          setBaseCenter({
-            lat: Number(pos.coords.latitude.toFixed(5)),
-            lng: Number(pos.coords.longitude.toFixed(5)),
-            name: "Your Safe Zone",
-            isLiveGps: true,
-          });
-        },
-        () => {
-          void fetchIpLocationFallback(showFeedback);
-        },
-        { enableHighAccuracy: false, timeout: 4500, maximumAge: 60000 }
-      );
-    },
-    [fetchIpLocationFallback]
-  );
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        setGpsNotice("Browser location active (local view only — not sent to alerts).");
+        setBaseCenter({
+          lat: Number(pos.coords.latitude.toFixed(5)),
+          lng: Number(pos.coords.longitude.toFixed(5)),
+          name: "Your Safe Zone (local view)",
+          isLiveGps: true,
+        });
+      },
+      () => {
+        setLocating(false);
+        if (showFeedback) {
+          setGpsNotice("Permission denied — staying on simulated Karachi map.");
+        }
+      },
+      { enableHighAccuracy: false, timeout: 4500, maximumAge: 60000 }
+    );
+  }, []);
 
   // Keep Pakistan Safe Zone on initial load; only query device GPS when user clicks "Use my location"
 
@@ -406,12 +376,40 @@ export function SimulatorWorkspace() {
         (k) => k.event_type === eventType && k.threat_score === score
       );
       if (isDuplicate) return;
+
+      // Immediately show deterministic simulated alert so Alerts tab never waits on AI triage
+      const alertId = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const fallbackSummary =
+        eventType === "STRAP_TAMPER"
+          ? `Simulated strap tamper alert near ${coords.zoneLabel} (score ${score}/100). No real message sent.`
+          : eventType === "SILENT_WRIST_SOS"
+            ? `Simulated 3x wrist SOS alert near ${coords.zoneLabel} (${bpm} BPM, score ${score}/100). No real message sent.`
+            : `Simulated danger alert near ${coords.zoneLabel} (${bpm} BPM, ${gsrUs} µS, score ${score}/100). No real message sent.`;
+
+      const alertRecord: IncidentAlert = {
+        id: alertId,
+        event_type: eventType,
+        threat_score: score,
+        lat: coords.lat,
+        lng: coords.lng,
+        zone_label: coords.zoneLabel,
+        strap_locked_at_event: strapLocked,
+        audio_clip_duration_s: score >= 80 ? 10 : 0,
+        ai_summary: fallbackSummary,
+        triage_provider: "local-deterministic",
+        acknowledged: false,
+        created_at: new Date().toISOString(),
+      };
+
+      setIncidents((prev) => dedupeAndCapIncidents([alertRecord, ...prev]));
+
+      let finalRecord = alertRecord;
       try {
         const res = await fetch("/api/triage", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            childName: "Ayaan (Age 8)",
+            childName: "Demo Child",
             eventType,
             threatScore: score,
             bpm,
@@ -424,54 +422,49 @@ export function SimulatorWorkspace() {
             reasonCodes,
           }),
         });
-        const data = (await res.json()) as {
-          summary: string;
-          provider: string;
-        };
+        if (res.ok) {
+          const data = (await res.json()) as {
+            summary?: string;
+            provider?: string;
+          };
+          if (data.summary) {
+            finalRecord = {
+              ...alertRecord,
+              ai_summary: data.summary,
+              triage_provider: data.provider ?? "groq",
+            };
+            setIncidents((prev) =>
+              prev.map((item) => (item.id === alertId ? finalRecord : item))
+            );
+          }
+        }
+      } catch {
+        // Keep deterministic simulated alert visible if AI summary fails
+      }
 
-        const alertRecord: IncidentAlert = {
-          id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          event_type: eventType,
-          threat_score: score,
-          lat: coords.lat,
-          lng: coords.lng,
-          zone_label: coords.zoneLabel,
-          strap_locked_at_event: strapLocked,
-          audio_clip_duration_s: score >= 80 ? 10 : 0,
-          ai_summary: data.summary,
-          triage_provider: data.provider,
-          acknowledged: false,
-          created_at: new Date().toISOString(),
-        };
-
-        setIncidents((prev) => dedupeAndCapIncidents([alertRecord, ...prev]));
-
+      try {
         const resInc = await fetch("/api/incidents", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(alertRecord),
+          body: JSON.stringify(finalRecord),
         });
-        let persistedRecord = alertRecord;
         if (resInc.ok) {
           const savedJson = (await resInc.json()) as {
             incident?: IncidentAlert | null;
           };
           if (savedJson.incident) {
-            persistedRecord = savedJson.incident;
+            finalRecord = savedJson.incident;
             setIncidents((prev) =>
-              prev.map((item) =>
-                item.id === alertRecord.id ? persistedRecord : item
-              )
+              prev.map((item) => (item.id === alertId ? finalRecord : item))
             );
           }
         }
-
         broadcastRef.current?.postMessage({
           type: "INCIDENT_ADDED",
-          incident: persistedRecord,
+          incident: finalRecord,
         });
       } catch {
-        // Ignore network interruption silently
+        // Keep local simulated alert visible on network failure
       }
     },
     [insideSafeZone, strapLocked, currentSample.tamperLoopIntact]
@@ -1256,7 +1249,7 @@ export function SimulatorWorkspace() {
               </button>
             </div>
 
-            <div className="mt-2 flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:pb-0 [&::-webkit-scrollbar]:hidden">
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
               {SCENARIOS.map((sc) => {
                 const active = sc.id === scenarioId;
                 const dangerScenario =
@@ -1658,7 +1651,9 @@ export function SimulatorWorkspace() {
                   <div className="space-y-2.5 pt-1">
                     <div className="flex items-center justify-between text-[12px]">
                       <span className="font-semibold text-[#0F172A]">
-                        Live GPS
+                        {baseCenter.isLiveGps
+                          ? "Browser location (local)"
+                          : "Simulated location"}
                       </span>
                       <span className="font-mono tabular-nums text-[11px] text-[#64748B]">
                         {phoneCoords.lat.toFixed(4)},{" "}

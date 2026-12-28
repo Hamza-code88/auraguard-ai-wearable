@@ -57,17 +57,18 @@ export function Navbar() {
 
         <a
           href={isStandaloneSim ? "/" : "#live-simulator"}
-          className="tactile-btn inline-flex items-center gap-2 rounded-full bg-[#0F172A] px-4 py-2 text-[13px] font-medium text-white shadow-[0_1px_2px_rgba(15,23,42,0.12)] hover:bg-[#1E293B]"
+          className="tactile-btn inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#0F172A] px-3 py-2 text-[12px] font-medium text-white shadow-[0_1px_2px_rgba(15,23,42,0.12)] hover:bg-[#1E293B] sm:gap-2 sm:px-4 sm:text-[13px]"
         >
           {isStandaloneSim ? (
             <>
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Full Page View</span>
+              <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
+              <span>Full Page</span>
             </>
           ) : (
             <>
-              <span>Launch Live Demo</span>
-              <Play className="h-3 w-3 fill-current text-white/90" />
+              <span className="sm:hidden">Live Demo</span>
+              <span className="hidden sm:inline">Launch Live Demo</span>
+              <Play className="h-3 w-3 shrink-0 fill-current text-white/90" />
             </>
           )}
         </a>

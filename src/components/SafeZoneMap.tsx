@@ -28,8 +28,9 @@ export default function SafeZoneMap({
   const circleRef = useRef<L.Circle | null>(null);
   const markerRef = useRef<L.CircleMarker | null>(null);
   const [layerMode, setLayerMode] = useState<"satellite" | "street">(
-    "satellite"
+    "street"
   );
+  const [tilesFailed, setTilesFailed] = useState(false);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -38,13 +39,29 @@ export default function SafeZoneMap({
       center: [centerLat, centerLng],
       zoom: 16,
       zoomControl: false,
-      attributionControl: false,
+      attributionControl: true,
     });
 
     const tileLayer = L.tileLayer(
-      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-      { maxZoom: 19 }
+      "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      {
+        maxZoom: 19,
+        attribution: "© OpenStreetMap",
+      }
     ).addTo(map);
+
+    let loadedCount = 0;
+    let errorCount = 0;
+    tileLayer.on("tileload", () => {
+      loadedCount += 1;
+      setTilesFailed(false);
+    });
+    tileLayer.on("tileerror", () => {
+      errorCount += 1;
+      if (loadedCount === 0 && errorCount >= 2) {
+        setTilesFailed(true);
+      }
+    });
 
     // Verified Safe Zone radius
     const circle = L.circle([centerLat, centerLng], {
@@ -79,6 +96,7 @@ export default function SafeZoneMap({
 
   useEffect(() => {
     if (!tileLayerRef.current) return;
+    setTilesFailed(false);
     const url =
       layerMode === "satellite"
         ? "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
@@ -113,12 +131,37 @@ export default function SafeZoneMap({
   }, [centerLat, centerLng, lat, lng, insideSafeZone, isCritical]);
 
   return (
-    <div className="relative h-[210px] w-full overflow-hidden rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA]">
+    <div className="relative h-[210px] w-full overflow-hidden rounded-2xl border border-[#E5E7EB] bg-[#F8FAFC]">
       <div ref={containerRef} className="h-full w-full" />
+      {tilesFailed && (
+        <div className="absolute inset-0 z-[350] flex flex-col items-center justify-center bg-[#F8FAFC]/95 px-4 text-center">
+          <div className="relative flex h-20 w-20 items-center justify-center rounded-full border-2 border-[#10B981]/60 bg-[#ECFDF5]">
+            <span
+              className={`h-3.5 w-3.5 rounded-full border-2 border-white shadow-xs ${
+                isCritical || !insideSafeZone ? "bg-[#EF4444]" : "bg-[#10B981]"
+              }`}
+            />
+          </div>
+          <p className="mt-2 text-[11px] font-medium text-[#475569]">
+            Schematic safe zone (map tiles unavailable)
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setTilesFailed(false);
+              tileLayerRef.current?.redraw();
+            }}
+            className="mt-1.5 rounded-full border border-[#CBD5E1] bg-white px-2.5 py-0.5 text-[10.5px] font-medium text-[#0F172A] hover:border-[#0EA5E9]"
+          >
+            Retry map
+          </button>
+        </div>
+      )}
       <div className="absolute top-2.5 right-2.5 z-[400] inline-flex rounded-full border border-[#E5E7EB] bg-white/95 p-0.5 text-[11px] font-medium shadow-xs backdrop-blur-xs">
         <button
           type="button"
           onClick={() => setLayerMode("satellite")}
+          aria-pressed={layerMode === "satellite"}
           className={`rounded-full px-2.5 py-0.5 transition-colors ${
             layerMode === "satellite"
               ? "bg-[#0F172A] text-white"
@@ -130,6 +173,7 @@ export default function SafeZoneMap({
         <button
           type="button"
           onClick={() => setLayerMode("street")}
+          aria-pressed={layerMode === "street"}
           className={`rounded-full px-2.5 py-0.5 transition-colors ${
             layerMode === "street"
               ? "bg-[#0F172A] text-white"

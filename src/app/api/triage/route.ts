@@ -73,7 +73,7 @@ export async function POST(request: Request) {
             Authorization: `Bearer ${groqKey}`,
           },
           body: JSON.stringify({
-            model: "llama-3.3-70b-versatile",
+            model: "qwen/qwen3.8-27b",
             messages: [
               { role: "system", content: systemPrompt },
               { role: "user", content: userPrompt },
@@ -81,6 +81,7 @@ export async function POST(request: Request) {
             temperature: 0.2,
             max_tokens: 140,
           }),
+          signal: AbortSignal.timeout(4500),
         }
       );
 

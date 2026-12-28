@@ -129,17 +129,38 @@ export async function POST(request: Request) {
 export async function DELETE() {
   const cfg = getSupabaseRestConfig();
   if (!cfg) {
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, scoped: "local-only" });
   }
 
   try {
-    await fetch(`${cfg.url}/rest/v1/incident_alerts?id=not.is.null`, {
-      method: "DELETE",
-      headers: makeHeaders(cfg.key),
-    });
-  } catch {
-    // Keep UI clean on failure
-  }
+    const deviceId = await resolveDemoDeviceId(cfg);
+    if (!deviceId) {
+      return NextResponse.json(
+        { ok: false, error: "Demo device scope not found; refusing broad delete." },
+        { status: 400 }
+      );
+    }
 
-  return NextResponse.json({ ok: true });
+    const res = await fetch(
+      `${cfg.url}/rest/v1/incident_alerts?device_id=eq.${encodeURIComponent(deviceId)}`,
+      {
+        method: "DELETE",
+        headers: makeHeaders(cfg.key),
+      }
+    );
+
+    if (!res.ok) {
+      return NextResponse.json(
+        { ok: false, error: `Failed to clear demo alerts (HTTP ${res.status}).` },
+        { status: res.status }
+      );
+    }
+
+    return NextResponse.json({ ok: true, scoped: DEMO_DEVICE_CODE });
+  } catch {
+    return NextResponse.json(
+      { ok: false, error: "Could not reach alert storage to clear demo alerts." },
+      { status: 502 }
+    );
+  }
 }

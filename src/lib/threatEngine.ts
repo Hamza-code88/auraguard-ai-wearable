@@ -158,7 +158,7 @@ export function evaluateThreat(sample: BiometricSample): ThreatAssessment {
       eventType: "STRAP_TAMPER",
       reasonCodes,
       explanation:
-        "The strap wire is broken. Backup power sent an emergency alert.",
+        "The strap wire is broken. Backup power generated a simulated alert (no real message sent).",
       featureVector,
       modelInference,
     };
