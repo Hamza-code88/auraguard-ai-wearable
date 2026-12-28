@@ -10,11 +10,16 @@ const AuraWatch3D = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-[215px] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] sm:h-[270px]">
-        <span className="h-8 w-8 animate-pulse rounded-xl border border-[#CBD5E1] bg-white shadow-xs" />
-        <span className="text-[12px] font-medium text-[#64748B]">
-          Preparing 3D watch...
-        </span>
+      <div className="flex h-[215px] w-full flex-col items-center justify-center rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] sm:h-[270px]">
+        <div className="flex flex-col items-center rounded-[26px] border border-[#CBD5E1] bg-white px-7 py-5 shadow-[0_12px_30px_-18px_rgba(15,23,42,0.2)]">
+          <span className="h-8 w-8 animate-pulse rounded-full border-2 border-[#0EA5E9]/40 bg-[#EFF6FF]" />
+          <span className="mt-2.5 text-[11.5px] font-semibold text-[#0F172A]">
+            AuraGuard
+          </span>
+          <span className="mt-0.5 text-[10.5px] text-[#64748B]">
+            Loading 3D watch…
+          </span>
+        </div>
       </div>
     ),
   }
@@ -69,10 +74,10 @@ export function HeroInteractiveCard() {
   const isCritical = assessment.threatLevel === "CRITICAL";
   const isPlay = assessment.falseAlarmSuppressed;
   const badgeColor = isCritical
-    ? "bg-[#FEF2F2] text-[#EF4444] border-[#EF4444]/25"
+    ? "bg-[#FEF2F2] text-[#B91C1C] border-[#EF4444]/25"
     : isPlay
-      ? "bg-[#FFFBEB] text-[#D97706] border-[#F59E0B]/25"
-      : "bg-[#ECFDF5] text-[#10B981] border-[#10B981]/25";
+      ? "bg-[#FFFBEB] text-[#92400E] border-[#F59E0B]/25"
+      : "bg-[#ECFDF5] text-[#047857] border-[#10B981]/25";
   const barColor = isCritical
     ? "#EF4444"
     : isPlay

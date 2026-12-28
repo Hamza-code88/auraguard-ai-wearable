@@ -103,7 +103,7 @@ export function WatchAgentOrbs({
   const parentStatus = !hasRun
     ? "Family summary"
     : isCritical
-      ? "Danger alert sent"
+      ? "Simulated alert ready"
       : falseAlarmSuppressed
         ? "No false alarm"
         : "No alert needed";

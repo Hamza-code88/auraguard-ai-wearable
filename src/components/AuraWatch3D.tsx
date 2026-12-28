@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import {
   ContactShadows,
@@ -503,10 +503,117 @@ function BlenderWatchAssembly({
   );
 }
 
+function canCreateWebGLContext(): boolean {
+  if (typeof document === "undefined") return true;
+  try {
+    const canvas = document.createElement("canvas");
+    const gl =
+      canvas.getContext("webgl2", { failIfMajorPerformanceCaveat: false }) ||
+      canvas.getContext("webgl") ||
+      canvas.getContext("experimental-webgl");
+    return Boolean(gl);
+  } catch {
+    return false;
+  }
+}
+
+function Watch2DFallback(props: AuraWatch3DProps) {
+  const compact = Boolean(props.compact);
+  const isCritical = props.threatLevel === "CRITICAL";
+  const isWarn =
+    props.threatLevel === "PRE_ALERT" || props.threatLevel === "ACTIVE_PLAY";
+  const accentBorder = isCritical
+    ? "border-[#FCA5A5] bg-[#FEF2F2]"
+    : isWarn
+      ? "border-[#FCD34D] bg-[#FFFBEB]"
+      : "border-[#A7F3D0] bg-[#ECFDF5]";
+  const accentText = isCritical
+    ? "text-[#B91C1C]"
+    : isWarn
+      ? "text-[#92400E]"
+      : "text-[#047857]";
+  const strapText = !props.tamperIntact
+    ? "Cut / Tamper"
+    : props.strapLocked
+      ? "Locked"
+      : "Unlocked";
+
+  return (
+    <div
+      role="region"
+      aria-label="AuraGuard watch simulator fallback view"
+      className={`flex w-full flex-col items-center justify-center rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] px-4 py-4 ${
+        compact ? "h-[215px] sm:h-[270px]" : "h-[310px] sm:h-[380px]"
+      }`}
+    >
+      <div
+        className={`flex w-full max-w-[230px] flex-col items-center rounded-[28px] border-2 bg-white p-4 shadow-[0_14px_34px_-18px_rgba(15,23,42,0.22)] ${
+          isCritical ? "border-[#EF4444]" : isWarn ? "border-[#F59E0B]" : "border-[#0F172A]"
+        }`}
+      >
+        <div className="flex w-full items-center justify-between text-[10px] font-semibold text-[#64748B]">
+          <span>{APP_NAME}</span>
+          <span>SIM</span>
+        </div>
+        <div className={`mt-2.5 w-full rounded-2xl border px-3 py-2.5 text-center ${accentBorder}`}>
+          <p className={`font-mono text-[22px] leading-none font-bold tabular-nums ${accentText}`}>
+            {props.threatScore}
+            <span className="text-[11px] font-medium text-[#64748B]">/100</span>
+          </p>
+          <p className={`mt-1 text-[10.5px] font-semibold uppercase tracking-wide ${accentText}`}>
+            {props.threatLevel.replace("_", " ")}
+          </p>
+        </div>
+        <div className="mt-2.5 grid w-full grid-cols-2 gap-1.5 text-[10.5px]">
+          <div className="rounded-lg bg-[#F8FAFC] px-2 py-1 text-center">
+            <span className="block text-[9.5px] text-[#64748B]">Pulse</span>
+            <span className="font-mono font-semibold text-[#0F172A]">{props.bpm} BPM</span>
+          </div>
+          <div className="rounded-lg bg-[#F8FAFC] px-2 py-1 text-center">
+            <span className="block text-[9.5px] text-[#64748B]">Strap</span>
+            <span className={`font-semibold ${!props.tamperIntact ? "text-[#B91C1C]" : "text-[#0F172A]"}`}>
+              {strapText}
+            </span>
+          </div>
+        </div>
+      </div>
+      <p className="mt-3 text-center text-[11.5px] font-medium text-[#475569]">
+        3D preview unavailable. The simulator still works.
+      </p>
+    </div>
+  );
+}
+
+class Watch3DErrorBoundary extends React.Component<
+  { fallback: React.ReactNode; children: React.ReactNode },
+  { hasError: boolean }
+> {
+  constructor(props: { fallback: React.ReactNode; children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) return this.props.fallback;
+    return this.props.children;
+  }
+}
+
 export function AuraWatch3D(props: AuraWatch3DProps) {
   const compact = Boolean(props.compact);
+  const [webglFailed, setWebglFailed] = useState(false);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const controlsRef = useRef<any>(null);
+
+  useEffect(() => {
+    if (!canCreateWebGLContext()) {
+      setWebglFailed(true);
+    }
+  }, []);
 
   // Camera resets to the framed front view on explode/assemble toggle.
   useEffect(() => {
@@ -582,7 +689,12 @@ export function AuraWatch3D(props: AuraWatch3DProps) {
     </button>
   );
 
+  if (webglFailed) {
+    return <Watch2DFallback {...props} />;
+  }
+
   return (
+    <Watch3DErrorBoundary fallback={<Watch2DFallback {...props} />}>
     <div
       className={`relative w-full overflow-hidden rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] ${
         compact ? "h-[215px] sm:h-[270px]" : "h-[310px] sm:h-[380px]"
@@ -594,6 +706,16 @@ export function AuraWatch3D(props: AuraWatch3DProps) {
           fov: 38,
         }}
         dpr={[1, 2]}
+        onCreated={({ gl }) => {
+          gl.domElement.addEventListener(
+            "webglcontextlost",
+            (event) => {
+              event.preventDefault();
+              setWebglFailed(true);
+            },
+            { once: true }
+          );
+        }}
       >
         <color attach="background" args={["#FAFAFA"]} />
         <ambientLight intensity={0.7} />
@@ -727,6 +849,7 @@ export function AuraWatch3D(props: AuraWatch3DProps) {
         </>
       )}
     </div>
+    </Watch3DErrorBoundary>
   );
 }
 

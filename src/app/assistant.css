@@ -111,7 +111,7 @@
   display: none !important;
 }
 
-/* Header polish — matches Variant 4 right panel 58px header height seamlessly */
+/* Header polish — crisp white bar framing the tinted chat canvas below */
 #agent-app .ns-header {
   height: 58px;
   min-height: 58px;
@@ -119,8 +119,8 @@
   align-items: center;
   gap: 10px;
   padding: 0 20px;
-  border-bottom: 1px solid #eef2f6;
-  background: #fcfdff;
+  border-bottom: 1px solid #e2e8f0;
+  background: #ffffff;
 }
 
 #agent-app .ns-title {
@@ -151,54 +151,76 @@
   border: 1px solid #fecaca;
 }
 
-/* Sleek chat surface & bubbles — seamless inside the left 50% column */
+/* Soft tinted chat room surface so white bot bubbles & dark user bubbles float with depth */
 #agent-app .ns-chat {
   flex: 1 1 0;
   min-height: 0;
-  background: #fcfdff;
+  background: #f1f5f9;
   border: none;
   border-radius: 0;
   box-shadow: none;
 }
 
 #agent-app .ns-msgs {
-  padding: 18px 20px;
+  padding: 18px 20px 16px;
   gap: 12px;
-  background: #fcfdff;
+  background:
+    radial-gradient(circle at 92% 8%, rgba(14, 165, 233, 0.08), transparent 46%),
+    linear-gradient(180deg, #f1f5f9 0%, #eef2f7 100%);
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+#agent-app .ns-msgs::-webkit-scrollbar {
+  width: 6px;
+}
+
+#agent-app .ns-msgs::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#agent-app .ns-msgs::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+#agent-app .ns-msgs::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
 }
 
 #agent-app .ns-msg {
   max-width: 88%;
-  padding: 11px 15px;
+  padding: 12px 15px;
   font-size: 13.5px;
-  line-height: 1.55;
+  line-height: 1.58;
   overflow-wrap: break-word;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
 #agent-app .ns-msg.user {
   border-radius: 16px 16px 4px 16px;
-  background: #0f172a;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
   color: #ffffff;
+  box-shadow: 0 6px 14px -6px rgba(15, 23, 42, 0.34);
 }
 
 #agent-app .ns-msg.bot {
   border-radius: 16px 16px 16px 4px;
-  background: #f8fafc;
+  background: #ffffff;
   border: 1px solid #e2e8f0;
   color: #0f172a;
+  box-shadow: 0 3px 10px -4px rgba(15, 23, 42, 0.08);
 }
 
 #agent-app .ns-rich table {
   border: 1px solid #e2e8f0;
   border-radius: 10px;
   overflow: hidden;
-  background: #ffffff;
+  background: #f8fafc;
   font-size: 12.5px;
 }
 
 #agent-app .ns-rich th {
-  background: #f1f5f9;
+  background: #eef2f6;
   color: #0f172a;
   font-weight: 600;
 }
@@ -215,9 +237,9 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  padding: 9px 12px;
+  padding: 9px 14px;
   border-top: 1px solid #e2e8f0;
-  background: #fafafa;
+  background: #f8fafc;
 }
 
 #agent-app .ag-sample-label {
@@ -232,12 +254,13 @@
 #agent-app .ag-sample-btn {
   padding: 5px 11px;
   border-radius: 9999px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #cbd5e1;
   background: #ffffff;
   color: #0f172a;
-  font-size: 12px;
+  font-size: 11.8px;
   font-weight: 500;
   cursor: pointer;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
 }
 

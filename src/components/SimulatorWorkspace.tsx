@@ -69,11 +69,16 @@ const AuraWatch3D = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-[310px] w-full flex-col items-center justify-center gap-2.5 rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] sm:h-[380px]">
-        <span className="h-9 w-9 animate-pulse rounded-xl border border-[#CBD5E1] bg-white shadow-xs" />
-        <span className="text-[12.5px] font-medium text-[#64748B]">
-          Preparing 3D watch...
-        </span>
+      <div className="flex h-[310px] w-full flex-col items-center justify-center rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] sm:h-[380px]">
+        <div className="flex flex-col items-center rounded-[28px] border border-[#CBD5E1] bg-white px-8 py-6 shadow-[0_14px_34px_-18px_rgba(15,23,42,0.2)]">
+          <span className="h-9 w-9 animate-pulse rounded-full border-2 border-[#0EA5E9]/40 bg-[#EFF6FF]" />
+          <span className="mt-3 text-[12px] font-semibold text-[#0F172A]">
+            AuraGuard
+          </span>
+          <span className="mt-0.5 text-[11px] text-[#64748B]">
+            Loading 3D watch…
+          </span>
+        </div>
       </div>
     ),
   }
@@ -693,7 +698,7 @@ export function SimulatorWorkspace() {
 
         for (let i = 0; i < res.steps.length; i++) {
           if (i > 0) {
-            await new Promise((r) => setTimeout(r, 340));
+            await new Promise((r) => setTimeout(r, 200));
           }
           if (pipelineTokenRef.current !== token) return;
           const step = res.steps[i];
@@ -702,19 +707,20 @@ export function SimulatorWorkspace() {
             { agentId: step.agentId, time: fmt(), summary: step.summary },
           ]);
         }
-        await new Promise((r) => setTimeout(r, 450));
+        await new Promise((r) => setTimeout(r, 220));
         if (pipelineTokenRef.current !== token) return;
         setPipelineResult(res);
-        setCommittedPhone({
-          scenarioId: targetScenario,
-          insideSafeZone: targetSafeZone,
-        });
       } finally {
         if (pipelineTokenRef.current === token) {
+          // Always commit latest scenario to parent phone so it never lags behind on error or cancel
+          setCommittedPhone({
+            scenarioId: targetScenario,
+            insideSafeZone: targetSafeZone,
+          });
           setPipelineRunning(false);
           logHideTimerRef.current = setTimeout(() => {
             setShowLiveLogOverlay(false);
-          }, 4500);
+          }, 6000);
         }
       }
     },
@@ -873,10 +879,22 @@ export function SimulatorWorkspace() {
   ]);
 
   const handleClearIncidents = async () => {
-    incidentsRef.current = [];
-    setIncidents([]);
-    broadcastRef.current?.postMessage({ type: "INCIDENTS_CLEARED" });
-    await fetch("/api/incidents", { method: "DELETE" });
+    const confirmed = window.confirm(
+      "Clear simulated alert history for this demo session?"
+    );
+    if (!confirmed) return;
+    try {
+      const res = await fetch("/api/incidents", { method: "DELETE" });
+      if (!res.ok) {
+        window.alert("Could not clear simulated alerts right now. Please try again.");
+        return;
+      }
+      incidentsRef.current = [];
+      setIncidents([]);
+      broadcastRef.current?.postMessage({ type: "INCIDENTS_CLEARED" });
+    } catch {
+      window.alert("Could not reach the server to clear simulated alerts.");
+    }
   };
 
   const isCritical = assessment.threatLevel === "CRITICAL";
@@ -1127,19 +1145,19 @@ export function SimulatorWorkspace() {
                       {pipelineLogs[pipelineLogs.length - 1]?.time}
                     </span>
                   </div>
-                  <div className="space-y-0.5 font-mono text-[10px]">
+                  <div className="space-y-1 font-mono text-[10px]">
                     {pipelineLogs.map((entry, idx) => (
                       <div
                         key={`${entry.agentId}-${entry.time}-${idx}`}
-                        className="flex items-baseline gap-1.5 truncate text-[#475569]"
+                        className="flex items-baseline gap-1.5 leading-snug text-[#475569]"
                       >
-                        <span className="shrink-0 text-[#94A3B8]">
+                        <span className="shrink-0 text-[#64748B]">
                           {entry.time}
                         </span>
                         <span className="shrink-0 font-semibold text-[#0F172A]">
                           {entry.agentId.replace("Agent", "")}
                         </span>
-                        <span className="truncate text-[#475569]">
+                        <span className="min-w-0 break-words text-[#475569]">
                           · {entry.summary}
                         </span>
                       </div>
@@ -1159,7 +1177,7 @@ export function SimulatorWorkspace() {
                       <span>
                         {pipelineResult.criticalDispatched ||
                         pipelineResult.finalThreatScore >= 80
-                          ? "PARENT ALERTED · LOCATION SENT"
+                          ? "SIMULATED ALERT · LOCATION PREVIEW"
                           : pipelineResult.finalThreatScore >= 56
                             ? "WATCH CLOSELY"
                             : "SAFE — NO FALSE ALARM"}
@@ -1171,6 +1189,26 @@ export function SimulatorWorkspace() {
               )}
             </div>
           </div>
+
+          {/* Persistent last scenario summary so judges can always read the outcome after overlay fades */}
+          {pipelineResult && !pipelineRunning && !exploded && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2 text-[11.5px]">
+              <span className="font-medium text-[#475569]">
+                Last scenario result:{" "}
+                <strong className="text-[#0F172A]">
+                  {pipelineResult.criticalDispatched ||
+                  pipelineResult.finalThreatScore >= 80
+                    ? "Simulated alert generated · Location preview (no real message sent)"
+                    : pipelineResult.finalThreatScore >= 56
+                      ? "Watch closely"
+                      : "Safe — no false alarm"}
+                </strong>
+              </span>
+              <span className="font-mono font-semibold text-[#0F172A] tabular-nums">
+                Threat score {pipelineResult.finalThreatScore}/100
+              </span>
+            </div>
+          )}
 
           {exploded && selectedPart && PART_DETAILS[selectedPart] && (
             <div className="rounded-2xl border border-[#111827]/15 bg-[#FAFAFA] px-4 py-3">
@@ -1422,13 +1460,13 @@ export function SimulatorWorkspace() {
                               ? "Waiting for 4-agent pipeline"
                               : phoneCritical
                                 ? phoneTampered
-                                  ? "Strap cut tamper detected"
-                                  : "Immediate alert sent"
+                                  ? "Strap cut tamper detected (demo)"
+                                  : "Simulated alert generated (no SMS)"
                                 : phoneAssessment.falseAlarmSuppressed
                                   ? "Running · No danger alert"
                                   : phoneAssessment.threatLevel === "PRE_ALERT"
                                     ? "Elevated stress detected"
-                                    : "Your child is safe"}
+                                    : "No danger detected in this scenario"}
                           </p>
                         </div>
                       </div>
@@ -1461,7 +1499,7 @@ export function SimulatorWorkspace() {
                         </span>
                         <div>
                           <p className="text-[11.5px] font-medium text-[#64748B]">
-                            Safety Score
+                            Threat score
                           </p>
                           <p className="mt-0.5 flex items-baseline gap-1 font-mono tabular-nums">
                             <span className="text-[24px] leading-none font-bold text-[#0F172A]">
@@ -1471,37 +1509,45 @@ export function SimulatorWorkspace() {
                               /100
                             </span>
                           </p>
+                          <p className="mt-0.5 text-[10px] text-[#64748B]">
+                            Higher = higher risk
+                          </p>
                         </div>
                       </div>
 
-                      {/* Mini Sparkline Graph */}
-                      <svg
-                        viewBox="0 0 88 34"
-                        className="h-8 w-20 shrink-0"
-                        aria-hidden="true"
-                      >
-                        <polyline
-                          fill="none"
-                          stroke={
-                            phoneCritical
-                              ? "#EF4444"
-                              : phoneAssessment.falseAlarmSuppressed ||
-                                  phoneAssessment.threatLevel === "PRE_ALERT"
-                                ? "#F59E0B"
-                                : "#10B981"
-                          }
-                          strokeWidth="2.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          points={
-                            phoneCritical
-                              ? "2,28 18,26 34,20 50,12 68,8 86,4"
-                              : phoneAssessment.falseAlarmSuppressed
-                                ? "2,24 18,16 34,22 50,14 68,18 86,15"
-                                : "2,26 18,22 34,24 50,18 68,19 86,14"
-                          }
-                        />
-                      </svg>
+                      {/* Mini Illustrative Sparkline Graph */}
+                      <div className="flex shrink-0 flex-col items-end">
+                        <svg
+                          viewBox="0 0 88 34"
+                          className="h-8 w-20 shrink-0"
+                          aria-hidden="true"
+                        >
+                          <polyline
+                            fill="none"
+                            stroke={
+                              phoneCritical
+                                ? "#EF4444"
+                                : phoneAssessment.falseAlarmSuppressed ||
+                                    phoneAssessment.threatLevel === "PRE_ALERT"
+                                  ? "#F59E0B"
+                                  : "#10B981"
+                            }
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            points={
+                              phoneCritical
+                                ? "2,28 18,26 34,20 50,12 68,8 86,4"
+                                : phoneAssessment.falseAlarmSuppressed
+                                  ? "2,24 18,16 34,22 50,14 68,18 86,15"
+                                  : "2,26 18,22 34,24 50,18 68,19 86,14"
+                            }
+                          />
+                        </svg>
+                        <span className="text-[9.5px] text-[#64748B]">
+                          Illustrative trend
+                        </span>
+                      </div>
                     </div>
 
                     {/* 3 Clean List Rows: Child Location, Heart Rate, Strap Status */}
@@ -1677,10 +1723,10 @@ export function SimulatorWorkspace() {
                         <button
                           type="button"
                           onClick={handleClearIncidents}
-                          className="inline-flex items-center gap-1 text-[11px] font-medium text-[#64748B] hover:text-[#EF4444]"
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-[#64748B] hover:text-[#B91C1C]"
                         >
                           <Trash2 className="h-3 w-3" />
-                          <span>Clear</span>
+                          <span>Clear simulated alerts</span>
                         </button>
                       )}
                     </div>
