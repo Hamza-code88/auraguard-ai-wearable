@@ -17,10 +17,6 @@ export default function HomePage() {
         <section className="mx-auto max-w-6xl px-6 pt-8 pb-10 sm:pt-12 sm:pb-14">
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
             <div>
-              <p className="mb-3 inline-flex items-center rounded-full border border-[#E2E8F0] bg-white px-3 py-1 text-[11.5px] font-medium text-[#475569]">
-                Interactive software prototype · Synthetic data
-              </p>
-
               <h1 className="text-[38px] leading-[1.05] font-semibold tracking-[-0.035em] text-[#0F172A] sm:text-[52px]">
                 A child-safety wearable concept that detects panic signals.
               </h1>

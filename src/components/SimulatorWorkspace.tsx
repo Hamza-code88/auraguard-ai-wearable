@@ -949,14 +949,6 @@ export function SimulatorWorkspace() {
       }
     };
   }, [phoneCritical, sirenMuted, pipelineRunning]);
-  const radioMode = assessment.supercapActive
-    ? "Supercap emergency burst (LTE-M)"
-    : isCritical
-      ? "LTE-M eSIM active (sending alert)"
-      : assessment.threatLevel === "PRE_ALERT"
-        ? "LTE-M eSIM waking up"
-        : "LTE-M sleep mode (saves battery)";
-
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
       {/* Top Workspace Header */}
@@ -965,21 +957,9 @@ export function SimulatorWorkspace() {
           <h2 className="text-[24px] font-semibold tracking-tight text-[#0F172A] sm:text-[30px]">
             Interactive 3D Watch and Parent Command Center
           </h2>
-          <p className="mt-1 font-mono text-[12px] text-[#64748B]">
-            {APP_NAME} ({DEMO_DEVICE_CODE})
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 py-1.5 text-[12px] font-medium text-[#475569]">
-            <Radio
-              className={`h-3.5 w-3.5 ${
-                isCritical ? "text-[#EF4444]" : "text-[#0EA5E9]"
-              }`}
-            />
-            <span>{radioMode}</span>
-          </span>
-
           <button
             type="button"
             onClick={() => setPhoneModalOpen(true)}
