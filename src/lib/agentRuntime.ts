@@ -55,9 +55,9 @@ export function runWatchSensorAgent(
   const sample = generateScenarioSample(scenarioId, tick, insideSafeZone);
   const coords = insideSafeZone
     ? {
-        lat: SAFE_ZONE_CENTER.lat + 0.0001,
-        lng: SAFE_ZONE_CENTER.lng + 0.0001,
-        zoneLabel: SAFE_ZONE_CENTER.name,
+        lat: meta.coords.lat,
+        lng: meta.coords.lng,
+        zoneLabel: meta.coords.zoneLabel,
       }
     : UNVERIFIED_ZONE_COORDS;
 
@@ -75,7 +75,7 @@ function buildPlainParentBrief(
   strapLocked: boolean
 ): string {
   const lockText = !sample.tamperLoopIntact
-    ? "Someone cut the strap wire, so backup power sent an emergency alert."
+    ? "Someone cut the strap wire, so backup power generated a simulated alert (no real message sent)."
     : strapLocked
       ? "The wrist clasp is still locked."
       : "Warning: the wrist clasp is unlocked.";
@@ -316,7 +316,7 @@ export async function executeAgentNetworkInBrowser(params: {
     status: rescueOut.dispatched ? "executed" : "skipped",
     durationMs: Math.max(1, Math.round(performance.now() - t4)),
     summary: rescueOut.dispatched
-      ? `Packaged live GPS (${sensorOut.coords.lat.toFixed(4)}, ${sensorOut.coords.lng.toFixed(4)}) and brief for trusted contact.`
+      ? `Simulated location packaged (${sensorOut.coords.lat.toFixed(4)}, ${sensorOut.coords.lng.toFixed(4)}) for preview only (no real dispatch).`
       : "Standing by. Only runs when threat level reaches Critical (80+).",
     payload: (rescueOut.dispatchPayload ?? {
       dispatched: false,

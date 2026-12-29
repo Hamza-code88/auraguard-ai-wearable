@@ -54,10 +54,10 @@ export function ArchitectureDeepDive() {
       id="architecture"
       className="border-t border-[#E5E7EB] bg-[#FAFAFA] py-12 sm:py-14"
     >
-      {/* Hidden anchor targets so existing Navbar/Hero/Footer hash links land cleanly */}
-      <span id="detection-matrix" className="sr-only" />
-      <span id="connectivity" className="sr-only" />
-      <span id="hardware-arch" className="sr-only" />
+      {/* Render fallback anchor spans ONLY for tabs not currently mounted so IDs remain unique */}
+      {activeTab !== "detection" && <span id="detection-matrix" className="sr-only" />}
+      {activeTab !== "connectivity" && <span id="connectivity" className="sr-only" />}
+      {activeTab !== "hardware" && <span id="hardware-arch" className="sr-only" />}
 
       <div className="mx-auto max-w-6xl px-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -74,6 +74,16 @@ export function ArchitectureDeepDive() {
             role="tablist"
             aria-label="Architecture details"
             className="grid w-full grid-cols-3 items-center gap-1 rounded-full border border-[#E5E7EB] bg-white p-1 sm:inline-flex sm:w-fit"
+            onKeyDown={(e) => {
+              const idx = TABS.findIndex((t) => t.id === activeTab);
+              if (e.key === "ArrowRight") {
+                e.preventDefault();
+                setActiveTab(TABS[(idx + 1) % TABS.length].id);
+              } else if (e.key === "ArrowLeft") {
+                e.preventDefault();
+                setActiveTab(TABS[(idx - 1 + TABS.length) % TABS.length].id);
+              }
+            }}
           >
             {TABS.map((tab) => {
               const Icon = tab.icon;
@@ -81,9 +91,12 @@ export function ArchitectureDeepDive() {
               return (
                 <button
                   key={tab.id}
+                  id={`arch-tab-${tab.id}`}
                   type="button"
                   role="tab"
                   aria-selected={selected}
+                  aria-controls="arch-tabpanel"
+                  tabIndex={selected ? 0 : -1}
                   onClick={() => setActiveTab(tab.id)}
                   className={`inline-flex items-center justify-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-medium whitespace-nowrap transition-colors sm:gap-1.5 sm:px-3.5 sm:text-[12.5px] ${
                     selected
@@ -100,7 +113,12 @@ export function ArchitectureDeepDive() {
         </div>
       </div>
 
-      <div className="mt-6 [&>section]:border-t-0 [&>section]:bg-transparent [&>section]:py-0">
+      <div
+        id="arch-tabpanel"
+        role="tabpanel"
+        aria-labelledby={`arch-tab-${activeTab}`}
+        className="mt-6 [&>section]:border-t-0 [&>section]:bg-transparent [&>section]:py-0"
+      >
         {activeTab === "detection" && <DetectionMatrixSection />}
         {activeTab === "connectivity" && <ConnectivityArchitectureSection />}
         {activeTab === "hardware" && <HardwareArchitectureSection />}

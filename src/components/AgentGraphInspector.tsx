@@ -341,16 +341,18 @@ export function AgentGraphInspector({
     );
   }, [events]);
 
-  // Scope graph highlighting strictly to the latest run (never bleed old runs or scenario colors)
+  // Scope graph highlighting strictly to the latest run START -> END
+  // (engine emits both phase="start" and phase="end" for kind="run", so matching
+  // without phase==="start" would slice at the trailing END event and drop every child call).
   const latestRunEvents = useMemo(() => {
-    let lastRunIdx = -1;
+    let lastStartIdx = -1;
     for (let i = events.length - 1; i >= 0; i--) {
-      if (events[i]?.kind === "run") {
-        lastRunIdx = i;
+      if (events[i]?.kind === "run" && events[i]?.phase === "start") {
+        lastStartIdx = i;
         break;
       }
     }
-    return lastRunIdx >= 0 ? events.slice(lastRunIdx) : events;
+    return lastStartIdx >= 0 ? events.slice(lastStartIdx) : events;
   }, [events]);
 
   // Determine which specialist nodes actually ran in the latest trace
@@ -453,6 +455,25 @@ export function AgentGraphInspector({
 
   const payloadJson = useMemo(() => {
     if (selectedEvent) {
+      const matchingResult =
+        selectedEvent.kind === "tool_call" && selectedEvent.tool
+          ? [...latestRunEvents]
+              .reverse()
+              .find(
+                (e) =>
+                  e.kind === "tool_result" && e.tool === selectedEvent.tool
+              )
+          : undefined;
+      const parsedResult =
+        selectedEvent.result ??
+        safeParseJson(selectedEvent.preview) ??
+        matchingResult?.result ??
+        safeParseJson(matchingResult?.preview) ??
+        undefined;
+      const rawPreview =
+        parsedResult === undefined
+          ? selectedEvent.preview ?? matchingResult?.preview
+          : undefined;
       const clean = {
         kind: selectedEvent.kind,
         agent: selectedEvent.agent,
@@ -461,8 +482,8 @@ export function AgentGraphInspector({
         durationMs: selectedEvent.durationMs,
         status: selectedEvent.status,
         args: selectedEvent.args,
-        result:
-          selectedEvent.result ?? safeParseJson(selectedEvent.preview) ?? undefined,
+        ...(parsedResult !== undefined ? { result: parsedResult } : {}),
+        ...(rawPreview ? { preview: rawPreview } : {}),
       };
       return JSON.stringify(clean, null, 2);
     }

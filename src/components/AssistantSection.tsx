@@ -579,10 +579,15 @@ function AssistantSectionInner() {
       className="assistant border-t border-[#E5E7EB] bg-white py-10 sm:py-12"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-[14px] font-medium text-[#475569]">
-            Ask questions or run watch safety scenarios with live 3D sync
-          </p>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-[22px] leading-[1.15] font-semibold tracking-[-0.025em] text-[#0F172A] sm:text-[26px]">
+              Ask AuraGuard
+            </h2>
+            <p className="mt-1 text-[13.5px] text-[#475569]">
+              Simulated data only. No real alerts are sent.
+            </p>
+          </div>
 
           <a
             href="#live-simulator"
@@ -595,8 +600,8 @@ function AssistantSectionInner() {
             }`}
           >
             <span>
-              Watch: <strong>{liveSnapshot.scenario.label}</strong> (
-              {liveSnapshot.assessment.threatScore}/100 ·{" "}
+              Current demo: <strong>{liveSnapshot.scenario.label}</strong> ·{" "}
+              {liveSnapshot.assessment.threatScore}/100 (
               {syncedState.strapLocked ? "Locked" : "Unlocked"})
             </span>
             <ArrowUpRight className="h-3.5 w-3.5 opacity-75" />
