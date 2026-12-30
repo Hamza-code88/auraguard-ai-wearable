@@ -31,6 +31,7 @@ export default function SafeZoneMap({
     "street"
   );
   const [tilesFailed, setTilesFailed] = useState(false);
+  const tileStatsRef = useRef({ loaded: 0, errors: 0 });
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -50,15 +51,13 @@ export default function SafeZoneMap({
       }
     ).addTo(map);
 
-    let loadedCount = 0;
-    let errorCount = 0;
     tileLayer.on("tileload", () => {
-      loadedCount += 1;
+      tileStatsRef.current.loaded += 1;
       setTilesFailed(false);
     });
     tileLayer.on("tileerror", () => {
-      errorCount += 1;
-      if (loadedCount === 0 && errorCount >= 2) {
+      tileStatsRef.current.errors += 1;
+      if (tileStatsRef.current.loaded === 0 && tileStatsRef.current.errors >= 2) {
         setTilesFailed(true);
       }
     });
@@ -95,13 +94,22 @@ export default function SafeZoneMap({
   }, []);
 
   useEffect(() => {
-    if (!tileLayerRef.current) return;
+    if (!mapRef.current || !tileLayerRef.current) return;
+    tileStatsRef.current = { loaded: 0, errors: 0 };
     setTilesFailed(false);
     const url =
       layerMode === "satellite"
         ? "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
         : "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
     tileLayerRef.current.setUrl(url);
+    const attr = mapRef.current.attributionControl;
+    if (attr) {
+      attr.removeAttribution("© OpenStreetMap");
+      attr.removeAttribution("Tiles © Esri");
+      attr.addAttribution(
+        layerMode === "satellite" ? "Tiles © Esri" : "© OpenStreetMap"
+      );
+    }
   }, [layerMode]);
 
   useEffect(() => {

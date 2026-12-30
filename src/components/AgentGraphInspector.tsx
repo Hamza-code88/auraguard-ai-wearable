@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Activity,
   Bell,
@@ -344,6 +344,21 @@ export function AgentGraphInspector({
   // Scope graph highlighting strictly to the latest run START -> END
   // (engine emits both phase="start" and phase="end" for kind="run", so matching
   // without phase==="start" would slice at the trailing END event and drop every child call).
+  const latestRunStartId = useMemo(() => {
+    for (let i = events.length - 1; i >= 0; i--) {
+      if (events[i]?.kind === "run" && events[i]?.phase === "start") {
+        return events[i].id || `idx-${i}`;
+      }
+    }
+    return null;
+  }, [events]);
+
+  // Clear stale selection whenever a new run begins so Selected Output never shows a prior run's tool
+  useEffect(() => {
+    setSelectedEventIdx(null);
+    setSelectedNodeId(null);
+  }, [latestRunStartId]);
+
   const latestRunEvents = useMemo(() => {
     let lastStartIdx = -1;
     for (let i = events.length - 1; i >= 0; i--) {
@@ -936,10 +951,10 @@ export function AgentGraphInspector({
                   <div className="flex min-w-0 items-center gap-2.5">
                     <NodeIcon accent={origin.accent} />
                     <div className="min-w-0">
-                      <div className="truncate text-[12px] font-bold text-[#0F172A]">
+                      <div className="text-[12px] font-bold text-[#0F172A]">
                         {origin.name}
                       </div>
-                      <div className="truncate text-[11px] text-[#64748B]">
+                      <div className="whitespace-normal break-words text-[11px] leading-snug text-[#64748B]">
                         {origin.role}
                       </div>
                     </div>
