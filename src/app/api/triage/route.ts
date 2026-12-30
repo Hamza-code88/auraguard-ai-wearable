@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     const body = (await request.json()) as TriageRequestBody;
 
     const systemPrompt =
-      "You are an emergency child-safety telemetry triage assistant. Convert the sensor spike packet into exactly 2 clear, calm, plain-English sentences for a parent. Never speculate beyond the metrics provided. Always mention location context and strap lock status.";
+      "You are writing a simulated child-safety demo summary (NOT a real alert). Start with 'In this simulated scenario,' and write exactly 2 calm, plain-English sentences describing the provided synthetic metrics, location context, and strap lock status. Never claim real SMS, real emergency dispatch, or real child tracking.";
 
     const userPrompt = JSON.stringify({
       child: body.childName ?? "Child",

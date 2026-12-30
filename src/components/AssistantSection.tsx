@@ -437,6 +437,14 @@ function AssistantSectionInner() {
           setTraceEvents([]);
         });
 
+        const inputA11y = appEl.querySelector("#ns-input") as HTMLInputElement | null;
+        if (inputA11y && !inputA11y.getAttribute("aria-label")) {
+          inputA11y.setAttribute(
+            "aria-label",
+            "Ask AuraGuard about the simulated watch or a safety scenario"
+          );
+        }
+
         // Inject crisp sample-command buttons once above the input bar
         const chatContainer = appEl.querySelector(".ns-chat");
         const inputBar = appEl.querySelector(".ns-inputbar");

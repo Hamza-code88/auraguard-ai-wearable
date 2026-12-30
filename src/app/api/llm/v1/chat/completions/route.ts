@@ -275,6 +275,7 @@ async function callGroqModel(
       Authorization: `Bearer ${groqKey}`,
     },
     body: JSON.stringify(modelPayload),
+    signal: AbortSignal.timeout(12_000),
   });
   recordModelHeaders(modelId, res);
   return res;

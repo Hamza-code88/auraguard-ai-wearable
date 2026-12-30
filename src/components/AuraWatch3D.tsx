@@ -473,6 +473,10 @@ function BlenderWatchAssembly({
     }
   });
 
+  useEffect(() => {
+    notifyWatchReady();
+  }, [clonedScene]);
+
   const showOpenScale = bandOpen && !exploded;
   const targetScale = exploded
     ? 0.45
@@ -517,7 +521,16 @@ function canCreateWebGLContext(): boolean {
   }
 }
 
+function notifyWatchReady() {
+  if (typeof window === "undefined") return;
+  (window as Window & { __auraguardWatchReady?: boolean }).__auraguardWatchReady = true;
+  window.dispatchEvent(new Event("auraguard:watch-ready"));
+}
+
 function Watch2DFallback(props: AuraWatch3DProps) {
+  useEffect(() => {
+    notifyWatchReady();
+  }, []);
   const compact = Boolean(props.compact);
   const isCritical = props.threatLevel === "CRITICAL";
   const isWarn =

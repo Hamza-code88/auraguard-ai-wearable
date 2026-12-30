@@ -6,10 +6,12 @@ import { HeroInteractiveCard } from "@/components/HeroInteractiveCard";
 import { SimulatorWorkspace } from "@/components/SimulatorWorkspace";
 import { AssistantSection } from "@/components/AssistantSection";
 import { ArchitectureDeepDive } from "@/components/ArchitectureDeepDive";
+import { PageBootLoader } from "@/components/PageBootLoader";
 
 export default function HomePage() {
   return (
     <div className="min-h-screen overflow-x-clip bg-[#FAFAFA] text-[#0F172A]">
+      <PageBootLoader />
       <Navbar />
 
       <main>

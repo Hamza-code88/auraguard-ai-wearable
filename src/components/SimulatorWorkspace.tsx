@@ -305,7 +305,7 @@ export function SimulatorWorkspace() {
   useEffect(() => {
     const id = setInterval(() => {
       setTick((t) => t + 1);
-    }, 220);
+    }, 750);
     return () => clearInterval(id);
   }, []);
 
@@ -504,6 +504,25 @@ export function SimulatorWorkspace() {
     };
   }, [committedPhone.insideSafeZone, baseCenter]);
 
+  // Strictly synthetic coordinates for simulated incident records & AI summaries —
+  // NEVER derive persisted/sent incident lat/lng from real browser or paired-phone GPS.
+  const simulatedIncidentCoords = useMemo(() => {
+    const meta =
+      SCENARIOS.find((s) => s.id === committedPhone.scenarioId) ?? SCENARIOS[0];
+    if (committedPhone.insideSafeZone) {
+      return {
+        lat: meta.coords.lat,
+        lng: meta.coords.lng,
+        zoneLabel: meta.coords.zoneLabel,
+      };
+    }
+    return {
+      lat: UNVERIFIED_ZONE_COORDS.lat,
+      lng: UNVERIFIED_ZONE_COORDS.lng,
+      zoneLabel: UNVERIFIED_ZONE_COORDS.zoneLabel,
+    };
+  }, [committedPhone.scenarioId, committedPhone.insideSafeZone]);
+
   useEffect(() => {
     if (!phoneAssessment.eventType) {
       lastEscalatedKeyRef.current = "";
@@ -520,7 +539,7 @@ export function SimulatorWorkspace() {
       phoneSample.bpm,
       phoneSample.hrvMs,
       phoneSample.gsrUs,
-      phoneCoords,
+      simulatedIncidentCoords,
       phoneAssessment.reasonCodes
     );
   }, [
@@ -532,7 +551,7 @@ export function SimulatorWorkspace() {
     phoneSample.bpm,
     phoneSample.hrvMs,
     phoneSample.gsrUs,
-    phoneCoords,
+    simulatedIncidentCoords,
     dispatchIncidentTriage,
   ]);
 
@@ -636,6 +655,7 @@ export function SimulatorWorkspace() {
   }, [sessionId]);
 
   useEffect(() => {
+    if (!phoneModalOpen && !phoneConnected) return;
     const timer = setInterval(() => {
       void (async () => {
         try {
@@ -650,7 +670,7 @@ export function SimulatorWorkspace() {
           // Ignore polling hiccup
         }
       })();
-    }, 300);
+    }, 1000);
 
     return () => clearInterval(timer);
   }, [phoneModalOpen, phoneConnected, sessionId]);
