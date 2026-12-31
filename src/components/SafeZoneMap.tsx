@@ -12,6 +12,7 @@ interface SafeZoneMapProps {
   lng: number;
   insideSafeZone: boolean;
   isCritical: boolean;
+  isLiveGps?: boolean;
 }
 
 export default function SafeZoneMap({
@@ -21,6 +22,7 @@ export default function SafeZoneMap({
   lng,
   insideSafeZone,
   isCritical,
+  isLiveGps = false,
 }: SafeZoneMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -32,9 +34,11 @@ export default function SafeZoneMap({
   );
   const [tilesFailed, setTilesFailed] = useState(false);
   const tileStatsRef = useRef({ loaded: 0, errors: 0 });
+  const loadDeadlineRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!containerRef.current || mapRef.current) return;
+    // Privacy guard: never request remote OSM/Esri map tiles for real device/browser GPS
+    if (isLiveGps || !containerRef.current || mapRef.current) return;
 
     const map = L.map(containerRef.current, {
       center: [centerLat, centerLng],
@@ -51,13 +55,33 @@ export default function SafeZoneMap({
       }
     ).addTo(map);
 
+    const clearDeadline = () => {
+      if (loadDeadlineRef.current !== null) {
+        window.clearTimeout(loadDeadlineRef.current);
+        loadDeadlineRef.current = null;
+      }
+    };
+
+    const startDeadline = () => {
+      clearDeadline();
+      loadDeadlineRef.current = window.setTimeout(() => {
+        if (tileStatsRef.current.loaded === 0) {
+          setTilesFailed(true);
+        }
+      }, 8000);
+    };
+
+    startDeadline();
+
     tileLayer.on("tileload", () => {
       tileStatsRef.current.loaded += 1;
+      clearDeadline();
       setTilesFailed(false);
     });
     tileLayer.on("tileerror", () => {
       tileStatsRef.current.errors += 1;
       if (tileStatsRef.current.loaded === 0 && tileStatsRef.current.errors >= 2) {
+        clearDeadline();
         setTilesFailed(true);
       }
     });
@@ -85,18 +109,27 @@ export default function SafeZoneMap({
     markerRef.current = marker;
 
     return () => {
+      clearDeadline();
       map.remove();
       mapRef.current = null;
       tileLayerRef.current = null;
       circleRef.current = null;
       markerRef.current = null;
     };
-  }, []);
+  }, [isLiveGps]);
 
   useEffect(() => {
-    if (!mapRef.current || !tileLayerRef.current) return;
+    if (isLiveGps || !mapRef.current || !tileLayerRef.current) return;
     tileStatsRef.current = { loaded: 0, errors: 0 };
     setTilesFailed(false);
+    if (loadDeadlineRef.current !== null) {
+      window.clearTimeout(loadDeadlineRef.current);
+    }
+    loadDeadlineRef.current = window.setTimeout(() => {
+      if (tileStatsRef.current.loaded === 0) {
+        setTilesFailed(true);
+      }
+    }, 8000);
     const url =
       layerMode === "satellite"
         ? "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
@@ -137,6 +170,30 @@ export default function SafeZoneMap({
       });
     }
   }, [centerLat, centerLng, lat, lng, insideSafeZone, isCritical]);
+
+  if (isLiveGps) {
+    return (
+      <div
+        role="img"
+        aria-label="Local schematic safe zone map"
+        className="flex h-[210px] w-full flex-col items-center justify-center rounded-2xl border border-[#E5E7EB] bg-[#F8FAFC] px-4 text-center"
+      >
+        <div className="relative flex h-24 w-24 items-center justify-center rounded-full border-2 border-[#10B981]/60 bg-[#ECFDF5]">
+          <span
+            className={`h-3.5 w-3.5 rounded-full border-2 border-white shadow-xs ${
+              isCritical || !insideSafeZone ? "bg-[#EF4444]" : "bg-[#10B981]"
+            }`}
+          />
+        </div>
+        <p className="mt-2.5 text-[11.5px] font-semibold text-[#0F172A]">
+          {insideSafeZone ? "Inside local safe zone" : "Outside local safe zone"}
+        </p>
+        <p className="mt-0.5 text-[10.5px] text-[#64748B]">
+          Local schematic view · no external map tiles requested
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="relative h-[210px] w-full overflow-hidden rounded-2xl border border-[#E5E7EB] bg-[#F8FAFC]">

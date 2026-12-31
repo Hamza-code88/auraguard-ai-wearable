@@ -390,12 +390,17 @@ export async function POST(request: Request) {
   }
 
   const candidates = selectOrderedModels(body.model);
+  const deadlineAt = Date.now() + 25_000;
   let lastStatus = 502;
   let lastRetryAfter = "5";
 
   try {
     for (let pass = 0; pass < 2; pass++) {
       for (const modelId of candidates) {
+        if (Date.now() >= deadlineAt) {
+          lastStatus = 504;
+          break;
+        }
         const upstream = await callGroqModel(groqKey, modelId, basePayload);
         if (upstream.status === 429) {
           lastStatus = 429;

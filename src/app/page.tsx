@@ -110,20 +110,20 @@ export default function HomePage() {
                 <div className="mt-5 divide-y divide-[#E5E7EB] border-y border-[#E5E7EB]">
                   <div className="py-3.5">
                     <h3 className="text-[14.5px] font-semibold text-[#0F172A]">
-                      1. Children freeze in fear
+                      1. Children may freeze in fear
                     </h3>
                     <p className="mt-1 text-[13px] text-[#475569]">
-                      Shock stops movement — a scared child cannot unlock a
-                      screen or hold an SOS key.
+                      Shock can make it hard for a child to unlock a screen or
+                      hold an SOS key.
                     </p>
                   </div>
                   <div className="py-3.5">
                     <h3 className="text-[14.5px] font-semibold text-[#0F172A]">
-                      2. Young kids miss warning signs
+                      2. Stress signals are only a cue
                     </h3>
                     <p className="mt-1 text-[13px] text-[#475569]">
-                      Heart rate and palm sweat spike even before a child
-                      realizes a touch is wrong.
+                      Proposed sensors track heart rate and palm sweat spikes —
+                      these cannot identify abuse or which body part was touched.
                     </p>
                   </div>
                   <div className="py-3.5">
@@ -131,8 +131,8 @@ export default function HomePage() {
                       3. Normal buckles come off
                     </h3>
                     <p className="mt-1 text-[13px] text-[#475569]">
-                      Open straps are removed in seconds; {APP_NAME} locks onto
-                      the wrist with cut-wire tamper sensing.
+                      Open straps are removed easily; the proposed {APP_NAME}{" "}
+                      clasp design adds parent-app locking and cut-wire sensing.
                     </p>
                   </div>
                 </div>
@@ -144,7 +144,7 @@ export default function HomePage() {
                     How {APP_NAME} compares
                   </h3>
                   <span className="text-[11.5px] font-medium text-[#64748B]">
-                    Standard wearables vs. {APP_NAME}
+                    Design goals vs. typical devices
                   </span>
                 </div>
 
@@ -294,11 +294,14 @@ export default function HomePage() {
               <div className="flex flex-col justify-between rounded-[20px] border border-[#E5E7EB] bg-[#FAFAFA] p-6">
                 <div>
                   <h2 className="text-[22px] leading-[1.2] font-semibold tracking-[-0.02em] text-[#0F172A]">
-                    Raw body data stays on the wrist
+                    Proposed on-watch privacy design
                   </h2>
                   <p className="mt-2 text-[13.5px] leading-relaxed text-[#475569]">
-                    No constant audio recording or cloud streaming. The on-watch
-                    model only wakes LTE-M when danger scores spike.
+                    Planned hardware avoids constant audio recording or cloud
+                    streaming and only wakes LTE-M on high scores. In this web
+                    demo, the AI assistant sends your prompt and relevant
+                    synthetic simulator data to the configured AI provider;
+                    optional browser location stays local only.
                   </p>
                 </div>
 
@@ -339,19 +342,19 @@ export default function HomePage() {
                   {[
                     [
                       "Will running or playing trigger false alarms?",
-                      "No. The on-device model separates rhythmic running from sudden freeze/panic spikes.",
+                      "In the Park Running demo, risk stays 44/100 and no alert is generated. Real-world false-alarm performance is untested.",
                     ],
                     [
                       "Does the watch listen or stream audio all day?",
-                      "No. Raw pulse and sweat stay on-device. A 10s audio clip only arms at Critical (80+).",
+                      "Proposed hardware keeps pulse and sweat on-device; a 10s audio clip is planned only at Critical (80+). This web demo records no real audio.",
                     ],
                     [
                       "What happens if someone cuts the strap?",
-                      "Breaking the tamper wire switches to backup supercapacitor power and fires a Critical GPS alert.",
+                      "In the proposed hardware design, breaking the tamper wire switches to backup power and triggers a Critical alert. This demo only simulates the alert.",
                     ],
                     [
                       "Does it require a phone nearby?",
-                      "No. Built-in LTE-M eSIM and GPS work independently outdoors without a paired phone.",
+                      "Proposed hardware includes LTE-M eSIM and GPS for outdoor coverage without a paired phone, depending on carrier signal and battery.",
                     ],
                   ].map(([q, a]) => (
                     <details key={q} className="group py-2.5">
@@ -392,7 +395,7 @@ export default function HomePage() {
                     href="#live-simulator"
                     className="tactile-btn inline-flex items-center gap-2 rounded-full bg-[#0F172A] px-5 py-2.5 text-[13px] font-medium text-white hover:bg-[#1E293B]"
                   >
-                    <span>Run a Live Threat Scenario</span>
+                    <span>Try a simulated alert</span>
                   </a>
                   <a
                     href="#assistant"

@@ -45,7 +45,7 @@ export function DetectionMatrixSection() {
       <div className="mx-auto max-w-6xl px-6">
         <div className="max-w-2xl">
           <h2 className="text-[30px] leading-[1.12] font-semibold tracking-[-0.025em] text-[#0F172A] sm:text-[38px]">
-            The watch ignores running and catches sudden fear
+            Separating active play from distress signals in this demo
           </h2>
           <p className="mt-4 max-w-prose text-[16px] leading-[1.6] text-[#475569]">
             A scared child may freeze or stay quiet. The watch checks heart

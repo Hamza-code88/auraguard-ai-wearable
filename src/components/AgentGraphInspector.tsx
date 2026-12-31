@@ -405,11 +405,24 @@ export function AgentGraphInspector({
   }, [activeAgents, selectedNodeId]);
 
   const selectedEvent = useMemo(() => {
+    // User explicitly clicked a Timeline row (historical inspection allowed)
+    if (selectedEventIdx != null && timelineEvents[selectedEventIdx]) {
+      return timelineEvents[selectedEventIdx];
+    }
+
+    // Scope automatic/node selection strictly to the latest run START -> END
+    // so a no-tool turn never displays a prior turn's tool output as its own.
+    const latestPool = latestRunEvents.filter((e) =>
+      ["run", "tool_call", "tool_result", "model_call", "agent"].includes(
+        e.kind || ""
+      )
+    );
+
     if (selectedNodeId) {
       if (selectedNodeId !== "AuraGuardFrontAgent" && !activeAgents.has(selectedNodeId)) {
         return null;
       }
-      const match = [...timelineEvents]
+      const match = [...latestPool]
         .reverse()
         .find(
           (ev) =>
@@ -427,14 +440,12 @@ export function AgentGraphInspector({
         );
       return match ?? null;
     }
-    if (selectedEventIdx != null && timelineEvents[selectedEventIdx]) {
-      return timelineEvents[selectedEventIdx];
-    }
-    const lastResult = [...timelineEvents]
+
+    const lastResult = [...latestPool]
       .reverse()
       .find((ev) => ev.kind === "tool_result");
-    return lastResult ?? timelineEvents[timelineEvents.length - 1] ?? null;
-  }, [activeAgents, selectedEventIdx, selectedNodeId, timelineEvents]);
+    return lastResult ?? latestPool[latestPool.length - 1] ?? null;
+  }, [activeAgents, latestRunEvents, selectedEventIdx, selectedNodeId, timelineEvents]);
 
   const fallbackFields = useMemo(
     () => [
@@ -889,23 +900,36 @@ export function AgentGraphInspector({
                     No execution yet for this agent in the latest run.
                   </p>
                 ) : (
-                  <div className="flex flex-col divide-y divide-[#F1F5F9]">
-                    {selectedFields.map((row) => (
-                      <div
-                        key={row.key}
-                        className="flex items-start justify-between gap-2 py-1 text-[11.5px]"
-                      >
-                        <span className="shrink-0 text-[#64748B]">{row.key}</span>
-                        <span
-                          className={`break-words text-right font-mono font-semibold ${
-                            row.critical ? "text-[#B91C1C]" : "text-[#0F172A]"
-                          }`}
+                  <>
+                    {!selectedNodeId &&
+                      selectedEventIdx === null &&
+                      events.length > 0 &&
+                      !latestRunEvents.some(
+                        (e) =>
+                          e.kind === "tool_call" || e.kind === "tool_result"
+                      ) && (
+                        <p className="mb-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 text-[11px] text-[#475569]">
+                          No tool called in this request.
+                        </p>
+                      )}
+                    <div className="flex flex-col divide-y divide-[#F1F5F9]">
+                      {selectedFields.map((row) => (
+                        <div
+                          key={row.key}
+                          className="flex items-start justify-between gap-2 py-1 text-[11.5px]"
                         >
-                          {row.value}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
+                          <span className="shrink-0 text-[#64748B]">{row.key}</span>
+                          <span
+                            className={`break-words text-right font-mono font-semibold ${
+                              row.critical ? "text-[#B91C1C]" : "text-[#0F172A]"
+                            }`}
+                          >
+                            {row.value}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
                 )}
               </div>
             </div>
