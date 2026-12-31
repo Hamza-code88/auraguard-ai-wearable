@@ -76,10 +76,10 @@ export function PageBootLoader() {
             className="absolute -right-[7px] top-7 h-5 w-[5px] rounded-r-sm bg-[#0F172A]"
           />
 
-          {/* Spinning sky-blue sweep ring */}
+          {/* Spinning sky-blue sweep ring (respects reduced motion) */}
           <svg
             viewBox="0 0 64 64"
-            className="h-14 w-14 animate-spin"
+            className="h-14 w-14 animate-spin motion-reduce:animate-none"
             style={{ animationDuration: "1.4s" }}
             aria-hidden="true"
           >

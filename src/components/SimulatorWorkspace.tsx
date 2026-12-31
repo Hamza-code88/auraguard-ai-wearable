@@ -442,30 +442,8 @@ export function SimulatorWorkspace() {
         // Keep deterministic simulated alert visible if AI summary fails
       }
 
-      try {
-        const resInc = await fetch("/api/incidents", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(finalRecord),
-        });
-        if (resInc.ok) {
-          const savedJson = (await resInc.json()) as {
-            incident?: IncidentAlert | null;
-          };
-          if (savedJson.incident) {
-            finalRecord = savedJson.incident;
-            setIncidents((prev) =>
-              prev.map((item) => (item.id === alertId ? finalRecord : item))
-            );
-          }
-        }
-        broadcastRef.current?.postMessage({
-          type: "INCIDENT_ADDED",
-          incident: finalRecord,
-        });
-      } catch {
-        // Keep local simulated alert visible on network failure
-      }
+      // Alerts are strictly isolated to this browser session/tab (never written to shared DB or broadcast across independent tabs).
+      void finalRecord;
     },
     [insideSafeZone, strapLocked, currentSample.tamperLoopIntact]
   );
@@ -628,24 +606,7 @@ export function SimulatorWorkspace() {
       };
     }
 
-    if (typeof BroadcastChannel !== "undefined") {
-      const bc = new BroadcastChannel("auraguard-local-sync");
-      bc.onmessage = (evt: MessageEvent) => {
-        const msg = evt.data as
-          | { type: "STRAP_LOCK"; strapLocked: boolean }
-          | { type: "INCIDENT_ADDED"; incident: IncidentAlert }
-          | { type: "INCIDENTS_CLEARED" };
-        if (msg.type === "STRAP_LOCK") {
-          setStrapLocked(msg.strapLocked);
-        } else if (msg.type === "INCIDENT_ADDED") {
-          setIncidents((prev) => dedupeAndCapIncidents([msg.incident, ...prev]));
-        } else if (msg.type === "INCIDENTS_CLEARED") {
-          setIncidents([]);
-        }
-      };
-      broadcastRef.current = bc;
-    }
-
+    // Independent tabs do NOT share alerts/lock state via BroadcastChannel so each session stays isolated.
     return () => {
       active = false;
       cleanupMotionChannel?.();
@@ -789,9 +750,9 @@ export function SimulatorWorkspace() {
           SCENARIOS.find((s) => s.id === scenarioId) ?? SCENARIOS[0];
         const coords = insideSafeZone
           ? {
-              lat: SAFE_ZONE_CENTER.lat + 0.0001,
-              lng: SAFE_ZONE_CENTER.lng + 0.0001,
-              zoneLabel: SAFE_ZONE_CENTER.name,
+              lat: meta.coords.lat,
+              lng: meta.coords.lng,
+              zoneLabel: meta.coords.zoneLabel,
             }
           : UNVERIFIED_ZONE_COORDS;
         return {
@@ -891,23 +852,13 @@ export function SimulatorWorkspace() {
     runAgentPipeline,
   ]);
 
-  const handleClearIncidents = async () => {
+  const handleClearIncidents = () => {
     const confirmed = window.confirm(
       "Clear simulated alert history for this demo session?"
     );
     if (!confirmed) return;
-    try {
-      const res = await fetch("/api/incidents", { method: "DELETE" });
-      if (!res.ok) {
-        window.alert("Could not clear simulated alerts right now. Please try again.");
-        return;
-      }
-      incidentsRef.current = [];
-      setIncidents([]);
-      broadcastRef.current?.postMessage({ type: "INCIDENTS_CLEARED" });
-    } catch {
-      window.alert("Could not reach the server to clear simulated alerts.");
-    }
+    incidentsRef.current = [];
+    setIncidents([]);
   };
 
   const isCritical = assessment.threatLevel === "CRITICAL";
@@ -1667,6 +1618,7 @@ export function SimulatorWorkspace() {
                       lng={phoneCoords.lng}
                       insideSafeZone={committedPhone.insideSafeZone}
                       isCritical={phoneCritical}
+                      isLiveGps={baseCenter.isLiveGps}
                     />
                     <div className="flex items-center justify-between pt-1 text-[11.5px]">
                       <span className="text-[#64748B]">

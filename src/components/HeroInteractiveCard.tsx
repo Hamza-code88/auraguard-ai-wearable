@@ -258,10 +258,10 @@ export function HeroInteractiveCard() {
               </p>
               <p className="text-[10px] text-[#64748B]">
                 {scenario.id === "strap_cut_tamper"
-                  ? "Strap cut — alert sent"
+                  ? "Simulated strap-cut alert ready"
                   : strapLocked
-                    ? "Tamper-proof fit"
-                    : "Unlocked by parent"}
+                    ? "Simulated clasp locked"
+                    : "Unlocked (demo)"}
               </p>
             </div>
           </div>
@@ -270,9 +270,9 @@ export function HeroInteractiveCard() {
 
       {/* Bottom feature strip inside Hero card */}
       <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 border-t border-[#F1F5F9] pt-3 text-[11.5px] font-medium text-[#64748B]">
-        <span>Auto SOS</span>
+        <span>Simulated distress signals</span>
         <span>·</span>
-        <span>AI Freeze Detection</span>
+        <span>Proposed hardware concept</span>
       </div>
     </div>
   );
